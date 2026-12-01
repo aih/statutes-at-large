@@ -120,16 +120,9 @@ def _pending(repository: Repository, parsed: ParsedCitation) -> tuple[PendingLaw
     law = repository.pending_law(parsed.law_identifier)
     if law is None:
         return None, None
-    out = PendingLawOut(
-        identifier=law.identifier,
-        bill=law.bill_label,
-        title=law.title,
-        action_date=law.action_date,
-        url=law.congress_gov_url,
-        checked_at=law.checked_at,
-    )
+    out = PendingLawOut.of(law)
     label = f"Public Law {law.congress}-{law.number}"
-    return out, cite_pending(label=label, bill=out.bill, url=out.url)
+    return out, cite_pending(label=label, bill=out.bill, url=out.url, forms=[(f.label, f.url) for f in law.forms])
 
 
 def _resolve_page(repository: Repository, parsed: ParsedCitation, query: str) -> CiteOut:

@@ -60,7 +60,9 @@ plaw: migrate
 plaw-poll: migrate
 	uv run python -m ingest plaw poll --report docs/verification
 
-# Public laws Congress.gov lists whose text is not loaded yet (ADR-0031).
+# Public laws Congress.gov lists that bulk data lacks: loaded from the PLAW
+# package or the enrolled bill on GovInfo, else recorded as pending (ADR-0031,
+# ADR-0043).
 plaw-pending: migrate
 	uv run python -m ingest plaw pending
 

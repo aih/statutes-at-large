@@ -432,12 +432,25 @@ class LatestLaw:
     title: str | None
     """The first short title, else the official title."""
     source_collection: str
+    """`STATUTE`, `PLAW`, or `BILLS` (served from the enrolled bill, ADR-0043)."""
+    congress: int | None = None
+    number: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TextForm:
+    """A form GovInfo has a law in that this site does not read (ADR-0043)."""
+
+    label: str
+    """`public law PDF`, `enrolled bill PDF`, `enrolled bill text (HTML)`."""
+    url: str
 
 
 @dataclass(frozen=True, slots=True)
 class PendingLaw:
-    """A public law Congress.gov lists and this site has not loaded: its text
-    is not published yet (ADR-0031)."""
+    """A public law Congress.gov lists and this site has not loaded: GovInfo
+    has no USLM of it, neither the public law nor the enrolled bill (ADR-0031,
+    ADR-0043)."""
 
     identifier: str
     congress: int
@@ -448,6 +461,8 @@ class PendingLaw:
     action_date: datetime.date | None
     congress_gov_url: str
     checked_at: datetime.datetime
+    forms: tuple[TextForm, ...] = ()
+    """The forms GovInfo had it in on the last run; empty for none."""
 
     @property
     def bill_label(self) -> str:
@@ -992,6 +1007,11 @@ class Repository(Protocol):
     def pending_law(self, identifier: str) -> PendingLaw | None:
         """The public law at `identifier` when Congress.gov lists it and its
         text is not loaded (ADR-0031); None otherwise."""
+        ...
+
+    def pending_laws_after(self, congress: int, number: int) -> list[PendingLaw]:
+        """The pending public laws numbered after Public Law
+        `{congress}-{number}`, in order (ADR-0043)."""
         ...
 
     def act_matches(self, query: str, *, limit: int = 5) -> list[ActMatch]:

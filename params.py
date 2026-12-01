@@ -130,9 +130,27 @@ IDENTIFIER_CLAUSES = {
 }
 
 
+BILL_IDENTIFIER_CLAUSES = {
+    "gpo-uslm": "the identifiers are GPO's for the bill, moved here to the law",
+    "gpo-uslm+rules-1.0": (
+        "the identifiers are GPO's for the bill, moved here to the law, and those GPO left out are "
+        "assigned here by rule (rules-1.0)"
+    ),
+}
+
+
 def source_sentence(law) -> str:
     """Where the text came from: the GovInfo package, who converted it to
-    USLM, and who wrote the identifiers (`provenance_identifiers`)."""
+    USLM, and who wrote the identifiers (`provenance_identifiers`). A law
+    served from its enrolled bill (`BILLS`, ADR-0043) says so, and that it
+    has no Statutes at Large page yet."""
+    if law.source_collection == "BILLS":
+        identifiers = BILL_IDENTIFIER_CLAUSES.get(law.provenance_identifiers)
+        tail = f"; {identifiers}" if identifiers else ""
+        return (
+            f"The text is the enrolled bill, GovInfo package {law.source_package}, converted to USLM by GPO. "
+            f"GPO has not published the public law yet, so it has no Statutes at Large citation or page{tail}."
+        )
     if law.source_collection == "STATUTE" and law.stat_volume <= LAST_DIGITIZED_VOLUME:
         made = "converted to USLM from the scanned volume by GPO's digitization vendor"
     else:
@@ -643,11 +661,19 @@ def cite_note(
     return f"{first} It is at {served_identifier}."
 
 
-def cite_pending(*, label: str, bill: str, url: str) -> str:
-    """A public law Congress.gov lists and this site has not loaded (ADR-0031)."""
+def cite_pending(*, label: str, bill: str, url: str, forms: Sequence[tuple[str, str]] = ()) -> str:
+    """A public law Congress.gov lists and this site has not loaded (ADR-0031):
+    GovInfo has no USLM of it, neither the public law nor the enrolled bill
+    (ADR-0043). `forms` are the (label, URL) of what GovInfo does have."""
+    have = ""
+    if forms:
+        listed = [f"the {name} at {link}" for name, link in forms]
+        joined = listed[0] if len(listed) == 1 else ", ".join(listed[:-1]) + f" and {listed[-1]}"
+        have = f" GovInfo has {joined}."
     return (
-        f"{label} has been enacted, but its text isn't on this site yet. It will be added once GPO "
-        f"publishes the enrolled text. Congress.gov has the law as {bill} at {url}."
+        f"{label} has been enacted, but its text isn't on this site yet: GovInfo has published neither "
+        f"the public law nor the enrolled bill in USLM, the form this site reads.{have} It will be added "
+        f"when GovInfo publishes either. Congress.gov has the law as {bill} at {url}."
     )
 
 

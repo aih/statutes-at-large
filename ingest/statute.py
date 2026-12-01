@@ -102,7 +102,8 @@ class LawRecord:
     it falls outside every unit)."""
     warnings: list[str] = field(default_factory=list)
     source_collection: str = "STATUTE"
-    """`STATUTE` (a volume file) or `PLAW` (a GovInfo public-law package)."""
+    """`STATUTE` (a volume file), `PLAW` (a GovInfo public-law package), or
+    `BILLS` (the enrolled bill, before GPO publishes the law; ADR-0043)."""
     public_private: str | None = None
     """`public` | `private`, from the law's `meta/publicPrivate`."""
     provenance_identifiers: str = IDENTIFIER_RULES_VERSION

@@ -40,6 +40,7 @@ from api.schemas import (
     LabelsIn,
     LatestLawOut,
     LatestLawsOut,
+    PendingLawOut,
     LawSummaryOut,
     NotFoundOut,
     SiteOut,
@@ -342,7 +343,8 @@ def status(repository: RepositoryDep) -> StatusOut:
     and `classifications` the classification tables mirror, each with its
     last run; `stale` does not read them. `site` is this process's own
     version and commit (`site_version.py`), the same values `/health`
-    answers."""
+    answers. `latest.pending` is the enacted public laws numbered after
+    `latest.public` whose text is not loaded (ADR-0043)."""
     collections = {c: CollectionStatusOut.of(repository.collection_status(c)) for c in COLLECTIONS}
     checks: dict[str, SourceCheckOut | None] = {}
     for collection in COLLECTIONS:
@@ -353,6 +355,11 @@ def status(repository: RepositoryDep) -> StatusOut:
     )
     ok_checks = [check.checked_at for check in checks.values() if check is not None and check.ok]
     public, private = repository.latest_law("pl"), repository.latest_law("pvtl")
+    pending_after = (
+        repository.pending_laws_after(public.congress, public.number)
+        if public is not None and public.congress is not None and public.number is not None
+        else []
+    )
     statute_volumes = collections["STATUTE"].volumes
     return StatusOut(
         collections=collections,
@@ -363,6 +370,7 @@ def status(repository: RepositoryDep) -> StatusOut:
             public=LatestLawOut.of(public) if public is not None else None,
             private=LatestLawOut.of(private) if private is not None else None,
             volume=max(statute_volumes, default=None),
+            pending=[PendingLawOut.of(p) for p in pending_after],
         ),
         citations=CitationsStatusOut.of(repository.citation_index_status()),
         classifications=ClassificationsStatusOut.of(repository.classification_status()),

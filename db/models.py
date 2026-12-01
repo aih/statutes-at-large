@@ -501,8 +501,9 @@ class ClassificationCheck(Base):
 
 class PendingLaw(Base):
     """A public law Congress.gov lists that is not loaded here: enacted, and
-    its text not yet published by GPO (ADR-0031). Written by `plaw pending`,
-    which replaces a congress's rows on every run."""
+    no USLM of it on GovInfo, neither the public law nor the enrolled bill
+    (ADR-0031, ADR-0043). Written by `plaw pending`, which replaces a
+    congress's rows on every run."""
 
     __tablename__ = "pending_laws"
 
@@ -519,6 +520,10 @@ class PendingLaw(Base):
     congress_gov_url: Mapped[str] = mapped_column(Text, nullable=False)
     """The bill's page on www.congress.gov."""
     checked_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    forms: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    """`[{"label": …, "url": …}]`: the forms GovInfo has the law in that this
+    site does not read (the public law's PDF, the enrolled bill's PDF and
+    text), as found on the last run; empty when GovInfo has none."""
 
 
 # ------------------------------------------------------- congress summaries
