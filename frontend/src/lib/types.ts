@@ -303,6 +303,7 @@ export interface LatestLaw {
   enacted: string | null;
   citation: string | null;
   title: string | null;
+  /** `STATUTE`, `PLAW`, or `BILLS`: the enrolled bill, until GPO publishes the law (ADR-0043). */
   source_collection: string;
 }
 
@@ -311,6 +312,8 @@ export interface LatestLaws {
   public: LatestLaw | null;
   private: LatestLaw | null;
   volume: number | null;
+  /** Enacted public laws numbered after `public` that are not loaded (ADR-0043). */
+  pending?: PendingLaw[];
 }
 
 export interface Status {
@@ -384,6 +387,13 @@ export interface Cite {
   pending: PendingLaw | null;
 }
 
+/** `TextFormOut`: a form GovInfo has a law in that this site does not read (ADR-0043). */
+export interface TextForm {
+  /** `public law PDF`, `enrolled bill PDF`, `enrolled bill text (HTML)`. */
+  label: string;
+  url: string;
+}
+
 export interface PendingLaw {
   identifier: string;
   /** `H.R. 1234`. */
@@ -393,6 +403,8 @@ export interface PendingLaw {
   /** The bill's page on Congress.gov. */
   url: string;
   checked_at: string;
+  /** What GovInfo has of it; empty when nothing. */
+  forms?: TextForm[];
 }
 
 // --------------------------------------------------------------- compiled

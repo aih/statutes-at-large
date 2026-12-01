@@ -5,10 +5,11 @@
  * (all from `/api/v1/status`).
  */
 import CiteBox from "../components/CiteBox.astro";
+import TextForms from "../components/TextForms.astro";
 import Base from "../layouts/Base.astro";
 import { fetchStatus } from "../lib/api";
 import { REVALIDATE } from "../lib/cache";
-import type { LatestLaw } from "../lib/types";
+import type { LatestLaw, PendingLaw } from "../lib/types";
 import { clientAddressOf } from "../lib/params";
 import { appHref, checkedTime, compsHref, congressesHref, gotoHref, longDate, searchHref } from "../lib/url";
 
@@ -57,12 +58,28 @@ const SOURCES: [string, string][] = [
   ["COMPS", "GovInfo Statute Compilations"],
 ];
 const latest = status?.latest ?? null;
-/** What follows the linked label: `, Laken Riley Act, enacted January 29, 2025, 139 Stat. 3`. */
+/** What follows the linked label: `, Laken Riley Act, enacted January 29, 2025, 139 Stat. 3`. A
+ * law served from its enrolled bill has no citation yet and says so (ADR-0043). */
 const latestDetail = (law: LatestLaw) =>
-  [law.title?.replace(/\.$/u, ""), law.enacted && `enacted ${longDate(law.enacted)}`, law.citation]
+  [
+    law.title?.replace(/\.$/u, ""),
+    law.enacted && `enacted ${longDate(law.enacted)}`,
+    law.citation,
+    law.source_collection === "BILLS" && "text from the enrolled bill, no Statutes at Large page yet",
+  ]
     .filter(Boolean)
     .map((part) => `, ${part}`)
     .join("");
+/** Enacted public laws numbered after the latest loaded one (ADR-0043). */
+const pending = latest?.pending ?? [];
+/** What follows a pending law's link: ` (H.R. 1234), Some Act, enacted November 25, 2026.` */
+const pendingDetail = (p: PendingLaw) =>
+  ` (${p.bill})${p.title ? `, ${p.title.replace(/\.$/u, "")}` : ""}${p.action_date ? `, enacted ${longDate(p.action_date)}` : ""}.`;
+/** `/us/pl/119/149` → `Public Law 119-149`. */
+const pendingLabel = (identifier: string) => {
+  const match = /^\/us\/pl\/(\d+)\/(\d+)$/u.exec(identifier);
+  return match ? `Public Law ${match[1]}-${match[2]}` : identifier;
+};
 const latestLaws = latest
   ? ([
       ["Public law", latest.public],
@@ -95,6 +112,28 @@ const latestLaws = latest
                 "none"
               )}
             </dd>
+            {kind === "Public law" && pending.length > 0 && (
+              <>
+                <dt>Enacted since, text not loaded</dt>
+                <dd>
+                  <ul class="pending">
+                    {pending.map((p) => (
+                      <li>
+                        <a href={appHref(p.identifier)}>{pendingLabel(p.identifier)}</a>{pendingDetail(p)}{" "}
+                        <a class="usa-link usa-link--external" href={p.url}>Congress.gov</a>{(p.forms ?? []).length > 0 ? (
+                          <>
+                            {"; GovInfo has no USLM yet, only the "}
+                            <TextForms forms={p.forms ?? []} />
+                          </>
+                        ) : (
+                          "; nothing on GovInfo yet"
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
           </>
         ))}
         <dt>Statutes at Large volume</dt>

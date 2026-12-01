@@ -1,0 +1,20 @@
+---
+/** The forms GovInfo has a pending law in (ADR-0043), as links: `public law
+ * PDF, enrolled bill text (HTML)`. Nothing when there are none. */
+import type { TextForm } from "../lib/types";
+
+interface Props {
+  forms: TextForm[];
+}
+
+const { forms } = Astro.props;
+---
+
+{
+  forms.map((form, index) => (
+    <>
+      {index > 0 && ", "}
+      <a class="usa-link usa-link--external" href={form.url}>{form.label}</a>
+    </>
+  ))
+}
