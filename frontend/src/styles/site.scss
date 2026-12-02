@@ -481,6 +481,21 @@ code,
   margin: 0;
 }
 
+/* The enacted laws whose text is not loaded, closed by default. */
+.pending-laws > summary {
+  cursor: pointer;
+  color: var(--link);
+  list-style: revert;
+}
+
+.pending-laws > summary:hover {
+  text-decoration: underline;
+}
+
+.pending-laws[open] > summary {
+  margin-bottom: 0.35rem;
+}
+
 .facts ul.pending li + li {
   margin-top: 0.35rem;
 }
