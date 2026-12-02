@@ -1490,3 +1490,15 @@ bill's source sentence, `/app/us/pl/119/149` is the 404 with the warning;
 axe found only `landmark-unique` on the site header's search form, which this change does not touch. Not
 run against GovInfo's live files or on the box: the box picks this up on the
 next daily `--current` run after the deploy, which also runs the migration.
+
+## 2026-12-02 — the landing page's laws without text, collapsed
+
+Asked: put the landing page's list of enacted laws whose text is not loaded in
+a collapsible element so it takes less space.
+
+Done: in `frontend/src/pages/index.astro` the list under "Enacted since, text
+not loaded" sits in a `<details class="pending-laws">`, closed by default, whose
+summary is the count (`12 laws`). The summary is styled as a link in
+`site.scss`.
+
+Verified: `npx astro check` (0 errors), `npm test` (142 passed), `npm run build`.

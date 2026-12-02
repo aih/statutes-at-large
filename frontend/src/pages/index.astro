@@ -116,21 +116,26 @@ const latestLaws = latest
               <>
                 <dt>Enacted since, text not loaded</dt>
                 <dd>
-                  <ul class="pending">
-                    {pending.map((p) => (
-                      <li>
-                        <a href={appHref(p.identifier)}>{pendingLabel(p.identifier)}</a>{pendingDetail(p)}{" "}
-                        <a class="usa-link usa-link--external" href={p.url}>Congress.gov</a>{(p.forms ?? []).length > 0 ? (
-                          <>
-                            {"; GovInfo has no USLM yet, only the "}
-                            <TextForms forms={p.forms ?? []} />
-                          </>
-                        ) : (
-                          "; nothing on GovInfo yet"
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                  <details class="pending-laws">
+                    <summary>
+                      {pending.length} {pending.length === 1 ? "law" : "laws"}
+                    </summary>
+                    <ul class="pending">
+                      {pending.map((p) => (
+                        <li>
+                          <a href={appHref(p.identifier)}>{pendingLabel(p.identifier)}</a>{pendingDetail(p)}{" "}
+                          <a class="usa-link usa-link--external" href={p.url}>Congress.gov</a>{(p.forms ?? []).length > 0 ? (
+                            <>
+                              {"; GovInfo has no USLM yet, only the "}
+                              <TextForms forms={p.forms ?? []} />
+                            </>
+                          ) : (
+                            "; nothing on GovInfo yet"
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 </dd>
               </>
             )}
