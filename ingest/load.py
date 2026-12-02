@@ -32,7 +32,9 @@ COMMIT_EVERY = 50
 
 #: Which source's copy of a law wins when both hold it (ADR-0011). A load from
 #: a lower-ranked collection leaves a stored law of a higher-ranked one alone.
-SOURCE_PRECEDENCE: dict[str, int] = {"STATUTE": 1, "PLAW": 2}
+#: `BILLS` is the enrolled bill, loaded only until GPO publishes the law
+#: (ADR-0043).
+SOURCE_PRECEDENCE: dict[str, int] = {"BILLS": 0, "STATUTE": 1, "PLAW": 2}
 
 
 @dataclass(slots=True)

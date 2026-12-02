@@ -178,17 +178,7 @@ def get_congress_detail(
             for v in detail.volume_starts
         ],
         laws=[_law_out(law) for law in detail.laws],
-        pending_laws=[
-            PendingLawOut(
-                identifier=p.identifier,
-                bill=p.bill_label,
-                title=p.title,
-                action_date=p.action_date,
-                url=p.congress_gov_url,
-                checked_at=p.checked_at,
-            )
-            for p in detail.pending_laws
-        ],
+        pending_laws=[PendingLawOut.of(p) for p in detail.pending_laws],
         total=detail.total,
         limit=detail.limit,
         offset=detail.offset,

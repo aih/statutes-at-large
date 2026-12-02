@@ -1,14 +1,19 @@
 """`plaw pending`: the public laws Congress.gov lists that are not loaded here.
 
 A law is enacted days or weeks before GPO publishes its text in GovInfo's PLAW
-collection, and until then `plaw poll` has nothing to load. This command asks
-the Congress.gov API which bills became public laws in a congress
+collection, and bulk data lists the package some days after that; until then
+`plaw poll` has nothing to load. This command asks the Congress.gov API which
+bills became public laws in a congress
 (`GET https://api.congress.gov/v3/law/{congress}/pub`, paged with `offset` and
-`limit=250`) and writes a `pending_laws` row for each listed law that has no
-`laws` row or alias at its `/us/pl/{c}/{n}` identifier. A congress's rows are
-replaced on every run, so a law that has since been loaded drops out.
-`api/cite.py` reads the rows to tell a reader that the law exists, why its text
-is not here, and where Congress.gov has it (ADR-0031).
+`limit=250`). For each listed law not loaded, and each one served from its
+enrolled bill, `ingest.plaw_text.fill_law` looks on GovInfo for the PLAW
+package's USLM, then the enrolled bill's, and loads what it finds (ADR-0043).
+It then writes a `pending_laws` row for each listed law that still has no
+`laws` row or alias at its `/us/pl/{c}/{n}` identifier, with the forms GovInfo
+has it in that this site does not read. A congress's rows are replaced on
+every run, so a law that has since been loaded drops out. `api/cite.py` reads
+the rows to tell a reader that the law exists, why its text is not here, and
+where Congress.gov and GovInfo have it (ADR-0031).
 
 Each listed bill carries `type` (`HR`, `S`, `HJRES`, `SJRES`), `number`,
 `title`, `latestAction.actionDate`, and `laws`, a list of `{number: "119-120",
@@ -21,7 +26,9 @@ everything printed.
 
 The default congresses are the current one and the one before it, so the last
 laws of a congress that ended in January are still covered. `--from-file PATH`
-reads one listing page from a JSON file in place of the network.
+reads one listing page from a JSON file in place of the network,
+`--govinfo-dir PATH` reads GovInfo's files from a directory
+(`ingest.plaw_text.DirectoryContent`), and `--no-govinfo` skips GovInfo.
 """
 
 from __future__ import annotations
@@ -168,6 +175,19 @@ class CongressReport:
     listed: int = 0
     loaded: int = 0
     pending: list[str] = field(default_factory=list)
+    from_plaw_package: list[str] = field(default_factory=list)
+    """Loaded this run from the PLAW package's USLM (ADR-0043)."""
+    from_enrolled_bill: list[str] = field(default_factory=list)
+    """Loaded this run from the enrolled bill's USLM."""
+    enrolled_bill_kept: list[str] = field(default_factory=list)
+    """Served from the enrolled bill, and still no PLAW package."""
+    with_forms: list[str] = field(default_factory=list)
+    """Pending, with a PDF or HTML form on GovInfo."""
+    failed: list[dict] = field(default_factory=list)
+    warnings: list[dict] = field(default_factory=list)
+    """`{identifier, warnings}` for each law GovInfo was asked about whose
+    files raised warnings (a PLAW package that did not load, an identifier
+    that occurs twice)."""
 
 
 @dataclass(slots=True)
@@ -176,10 +196,61 @@ class PendingReport:
     congresses: list[CongressReport] = field(default_factory=list)
 
 
-def record_pending(session: Session, congress: int, listed: list[ListedLaw], *, now: datetime.datetime) -> CongressReport:
+def fill_from_govinfo(
+    session: Session, congress: int, listed: list[ListedLaw], source: Any, *, now: datetime.datetime
+) -> tuple[CongressReport, dict[str, list[dict]]]:
+    """Load the listed laws GovInfo has USLM of (`ingest.plaw_text.fill_law`);
+    the forms found for the rest, by identifier."""
+    from ingest.plaw_text import fill_law
+
+    report = CongressReport(congress=congress)
+    forms: dict[str, list[dict]] = {}
+    seen: set[str] = set()
+    for law in sorted(listed, key=lambda law: law.number):
+        if law.identifier in seen:
+            continue
+        seen.add(law.identifier)
+        filled = fill_law(
+            session,
+            source,
+            congress=law.congress,
+            number=law.number,
+            bill_type=law.bill_type,
+            bill_number=law.bill_number,
+            enacted=law.action_date,
+            now=now,
+        )
+        if filled is None:
+            continue
+        if filled.action == "plaw_package":
+            report.from_plaw_package.append(law.identifier)
+        elif filled.action == "enrolled_bill":
+            report.from_enrolled_bill.append(law.identifier)
+        elif filled.action == "kept_enrolled_bill":
+            report.enrolled_bill_kept.append(law.identifier)
+        elif filled.action == "failed":
+            report.failed.append({"identifier": law.identifier, "error": filled.error})
+        if filled.forms:
+            forms[law.identifier] = filled.forms
+        if filled.warnings:
+            report.warnings.append({"identifier": law.identifier, "warnings": filled.warnings})
+    return report, forms
+
+
+def record_pending(
+    session: Session,
+    congress: int,
+    listed: list[ListedLaw],
+    *,
+    now: datetime.datetime,
+    forms: dict[str, list[dict]] | None = None,
+    report: CongressReport | None = None,
+) -> CongressReport:
     """Replace the congress's `pending_laws` rows with the listed laws not
-    loaded. The caller commits."""
-    report = CongressReport(congress=congress, listed=len(listed))
+    loaded, each with the `forms` found for it. The caller commits."""
+    forms = forms or {}
+    report = report or CongressReport(congress=congress)
+    report.listed = len(listed)
     loaded = loaded_identifiers(session, (law.identifier for law in listed))
     report.loaded = len({law.identifier for law in listed} & loaded)
     session.execute(delete(PendingLaw).where(PendingLaw.congress == congress))
@@ -199,9 +270,12 @@ def record_pending(session: Session, congress: int, listed: list[ListedLaw], *, 
                 action_date=law.action_date,
                 congress_gov_url=law.url,
                 checked_at=now,
+                forms=forms.get(law.identifier, []),
             )
         )
         report.pending.append(law.identifier)
+        if forms.get(law.identifier):
+            report.with_forms.append(law.identifier)
     session.flush()
     return report
 
@@ -221,6 +295,7 @@ def cmd_pending(args: argparse.Namespace) -> int:
         from ingest.govinfo import GovInfoClient
 
         client = GovInfoClient(base_url=CONGRESS_API)
+    content = _content_source(args)
     try:
         with SessionLocal() as session:
             for congress in congresses:
@@ -231,10 +306,25 @@ def cmd_pending(args: argparse.Namespace) -> int:
                     listed = list(fetch_listing(client, congress))
                 if not listed and args.from_file:
                     continue
-                per = record_pending(session, congress, listed, now=now)
+                per, forms = CongressReport(congress=congress), {}
+                if content is not None:
+                    per, forms = fill_from_govinfo(session, congress, listed, content, now=now)
+                per = record_pending(session, congress, listed, now=now, forms=forms, report=per)
                 session.commit()
                 report.congresses.append(per)
                 print(f"  {congress}: {per.listed} listed, {per.loaded} loaded, {len(per.pending)} pending {' '.join(per.pending)}".rstrip())
+                for label, identifiers in (
+                    ("loaded from the PLAW package", per.from_plaw_package),
+                    ("loaded from the enrolled bill", per.from_enrolled_bill),
+                    ("still served from the enrolled bill", per.enrolled_bill_kept),
+                    ("pending with a PDF or HTML on GovInfo", per.with_forms),
+                ):
+                    if identifiers:
+                        print(f"    {label}: {' '.join(identifiers)}")
+                for failure in per.failed:
+                    print(f"    failed {failure['identifier']}: {failure['error']}", file=sys.stderr)
+                for warned in per.warnings:
+                    print(f"    {warned['identifier']}: {'; '.join(warned['warnings'][:3])}")
     except Exception as exc:
         from ingest.govinfo import strip_query
 
@@ -243,6 +333,8 @@ def cmd_pending(args: argparse.Namespace) -> int:
     finally:
         if client is not None:
             client.close()
+        if content is not None:
+            content.__exit__(None, None, None)
     if args.report:
         target = Path(args.report) / "plaw-pending.json"
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -253,8 +345,24 @@ def cmd_pending(args: argparse.Namespace) -> int:
 
 def add_pending_command(inner: argparse._SubParsersAction) -> None:
     """Register `plaw pending` on the `plaw` subparsers."""
-    parser = inner.add_parser("pending", help="record the public laws Congress.gov lists that are not loaded")
+    parser = inner.add_parser(
+        "pending",
+        help="load the enacted public laws GovInfo has USLM of outside bulk data; record the rest as pending",
+    )
     parser.add_argument("--congress", type=int, action="append", help="only this congress (repeatable); default the current one and the one before")
     parser.add_argument("--from-file", help="read one Congress.gov listing page from a JSON file instead of the API")
+    parser.add_argument("--govinfo-dir", help="read GovInfo's USLM files and forms.json from a directory instead of the network")
+    parser.add_argument("--no-govinfo", action="store_true", help="record the pending laws without looking on GovInfo")
     parser.add_argument("--report", help="directory for plaw-pending.json")
     parser.set_defaults(func=cmd_pending)
+
+
+def _content_source(args: argparse.Namespace) -> Any:
+    """Where GovInfo's files are read from; None under `--no-govinfo`."""
+    from ingest.plaw_text import DirectoryContent, GovInfoContent
+
+    if getattr(args, "no_govinfo", False):
+        return None
+    if getattr(args, "govinfo_dir", None):
+        return DirectoryContent(args.govinfo_dir)
+    return GovInfoContent()

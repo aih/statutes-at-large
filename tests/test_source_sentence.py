@@ -30,3 +30,12 @@ def test_a_plaw_file_with_identifiers_filled_in():
         "The text is from GovInfo package PLAW-118publ1, converted to USLM by GPO from its typesetting "
         "(locator) files; the identifiers are GPO's, and those GPO left out are assigned here by rule (rules-1.0)."
     )
+
+
+def test_an_enrolled_bill():
+    """ADR-0043: a law served from its enrolled bill before GPO publishes it."""
+    assert source_sentence(law("BILLS", "BILLS-119hr10167enr", 140, "gpo-uslm")) == (
+        "The text is the enrolled bill, GovInfo package BILLS-119hr10167enr, converted to USLM by GPO. "
+        "GPO has not published the public law yet, so it has no Statutes at Large citation or page; "
+        "the identifiers are GPO's for the bill, moved here to the law."
+    )

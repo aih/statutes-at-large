@@ -1447,3 +1447,46 @@ with a responder behind it: a loopback peer sending `CF-Connecting-IP` and
 Cloudflare forwards the `CF-Connecting-IP` value; with the lock list set and
 loopback outside it, the two named hosts answer 403 and `reintro` is served;
 with the lock unset nothing is refused.
+
+
+## 2026-12-01 — laws bulk data lacks: the PLAW package or the enrolled bill (ADR-0043)
+
+Tool: Claude (Cowork). Asked: the home page shows Public Law 119-142 as the
+latest law while later laws exist, 119-149 among them; note when their XML or
+text is not available, and get each new law in whatever form it is.
+
+Found, read through a fetch tool (this environment's egress refuses GovInfo,
+Congress.gov and the site; the fetch tool reached GovInfo only): the PLAW
+bulk-data listing for the 119th Congress ends at `PLAW-119publ142.xml`
+(18-Nov-2026), with the zip at 24-Nov-2026. GovInfo had Public Law 119-143
+(the Common Cents Act, H.R. 10167, approved November 20, 2026) as a package:
+its USLM at `/content/pkg/PLAW-119publ143/uslm/…` (`processedDate`
+2026-12-01) and its PDF. For 119-149 the package URLs answered GovInfo's
+"Page Not Found" page with status 200. The enrolled bill of 119-143 is on
+GovInfo in USLM (root `bill`, identifiers `/us/bill/119/hr/10167/…`), in bill
+DTD XML and as HTML; neither names the law number. Congress.gov and the
+site's `/api/v1/status` refused the fetch tool, so the list of laws 119-144 to
+119-149 was not seen.
+
+Done (ADR-0043): `plaw pending` looks on GovInfo for each enacted public law
+not loaded (`ingest/plaw_text.py`): the PLAW package's USLM, else the enrolled
+bill's USLM with GPO's identifiers moved from the bill to the law and
+`source_collection` `BILLS`, else the PDF and HTML forms, written to
+`pending_laws.forms` (migration `f2b8d61c4e07`). A PLAW or volume load
+replaces a `BILLS` copy and reports `replaced_bill`. `/status` adds
+`latest.pending`; the home page lists those laws under the latest public law
+with their Congress.gov and GovInfo links; the pending warning and the
+Congress page link the forms; a law from its enrolled bill says so in its
+note. Fixture: GPO's enrolled H.R. 2157 of the 116th Congress in USLM, from
+`usgpo/uslm`.
+
+Verified: `uv run pytest` 777 passed, 15 of them in `tests/test_plaw_text.py`;
+`astro check` 0 errors; vitest 142 passed; `npm run build` completed. The API
+over the fixture database with H.R. 2157's bill renamed to H.R. 10167 and
+loaded as 119-143, two placeholder pending laws, and the reader's dev server:
+`/app/` lists the latest law as from the enrolled bill and the two pending
+laws with their forms, `/app/us/pl/119/143` serves the law with the enrolled
+bill's source sentence, `/app/us/pl/119/149` is the 404 with the warning;
+axe found only `landmark-unique` on the site header's search form, which this change does not touch. Not
+run against GovInfo's live files or on the box: the box picks this up on the
+next daily `--current` run after the deploy, which also runs the migration.

@@ -89,6 +89,7 @@ from storage.repository import (
     LabelInfo,
     LatestLaw,
     PendingLaw,
+    TextForm,
     LawRef,
     LawSummary,
     PageRef,
@@ -1597,11 +1598,26 @@ class PostgresRepository:
             citation=row.citation,
             title=(short_titles[0] if short_titles else None) or row.official_title,
             source_collection=row.source_collection,
+            congress=row.congress,
+            number=row.number,
         )
 
     def pending_law(self, identifier: str) -> PendingLaw | None:
         row = self._session.get(PendingLawRow, identifier)
         return self._pending_of(row) if row is not None else None
+
+    def pending_laws_after(self, congress: int, number: int) -> list[PendingLaw]:
+        rows = self._session.scalars(
+            select(PendingLawRow)
+            .where(
+                or_(
+                    PendingLawRow.congress > congress,
+                    and_(PendingLawRow.congress == congress, PendingLawRow.number > number),
+                )
+            )
+            .order_by(PendingLawRow.congress, PendingLawRow.number)
+        ).all()
+        return [self._pending_of(row) for row in rows]
 
     @staticmethod
     def _pending_of(row: PendingLawRow) -> PendingLaw:
@@ -1615,6 +1631,11 @@ class PostgresRepository:
             action_date=row.action_date,
             congress_gov_url=row.congress_gov_url,
             checked_at=row.checked_at,
+            forms=tuple(
+                TextForm(label=form["label"], url=form["url"])
+                for form in (row.forms or [])
+                if isinstance(form, dict) and form.get("label") and form.get("url")
+            ),
         )
 
     # --------------------------------------------------------------- congresses

@@ -275,6 +275,7 @@ class CongressPollReport:
     loaded: int = 0
     new: int = 0
     replaced_statute: int = 0
+    replaced_bill: int = 0
     replaced_plaw: int = 0
     failed: int = 0
     stored_before: int = 0
@@ -294,6 +295,7 @@ class PlawPollReport:
     loaded: int = 0
     new: int = 0
     replaced_statute: int = 0
+    replaced_bill: int = 0
     replaced_plaw: int = 0
     failed: int = 0
     newest_last_modified: str | None = None
@@ -405,6 +407,7 @@ def _load_zip(
     per.loaded = loaded.laws_loaded
     per.new = loaded.laws_new
     per.replaced_statute = loaded.laws_replaced_statute
+    per.replaced_bill = loaded.laws_replaced_bill
     per.replaced_plaw = loaded.laws_replaced_plaw
     per.failed = loaded.laws_failed
     for failure in loaded.failures:
@@ -445,6 +448,9 @@ def _load_files(
         elif law.action == "replaced_statute":
             per.replaced_statute += 1
             report.new_packages.append(law.package)
+        elif law.action == "replaced_bill":
+            per.replaced_bill += 1
+            report.new_packages.append(law.package)
         else:
             per.replaced_plaw += 1
 
@@ -456,6 +462,7 @@ def _add_totals(report: PlawPollReport, per: CongressPollReport) -> None:
     report.loaded += per.loaded
     report.new += per.new
     report.replaced_statute += per.replaced_statute
+    report.replaced_bill += per.replaced_bill
     report.replaced_plaw += per.replaced_plaw
     report.failed += per.failed
 
@@ -548,13 +555,15 @@ def print_report(report: PlawPollReport, out=None) -> None:
         print(
             f"PLAW {per.congress}: {per.listed} listed, {per.due} due, {per.fetched} fetched via {path}, "
             f"{per.loaded} loaded ({per.new} new, {per.replaced_statute} replaced volume-derived, "
-            f"{per.replaced_plaw} re-loaded), {per.failed} failed, {per.seconds}s",
+            f"{per.replaced_bill} replaced the enrolled bill, {per.replaced_plaw} re-loaded), "
+            f"{per.failed} failed, {per.seconds}s",
             file=out,
         )
     print(
         f"PLAW since {report.since}: {len(report.congresses)} congresses, {report.listed} listed, "
         f"{report.due} due, {report.fetched} fetched, {report.loaded} loaded, {report.new} new, "
-        f"{report.replaced_statute} replaced volume-derived, {report.replaced_plaw} re-loaded, "
+        f"{report.replaced_statute} replaced volume-derived, {report.replaced_bill} replaced the enrolled bill, "
+        f"{report.replaced_plaw} re-loaded, "
         f"{report.failed} failed, newest {report.newest_last_modified} ({report.newest_package}), "
         f"{report.seconds}s",
         file=out,

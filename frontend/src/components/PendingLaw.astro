@@ -1,8 +1,9 @@
 ---
 /**
  * A public law that has been enacted and whose text is not loaded yet
- * (ADR-0031): the API's `message`, printed verbatim, with the Congress.gov
- * URL inside it made a link. Shown by `/app/goto` and by a law page's 404.
+ * (ADR-0031, ADR-0043): the API's `message`, printed verbatim, with the
+ * Congress.gov URL and the URL of each form GovInfo has made links. Shown by
+ * `/app/goto` and by a law page's 404.
  */
 import type { PendingLaw } from "../lib/types";
 
@@ -12,18 +13,36 @@ interface Props {
 }
 
 const { pending, message } = Astro.props;
-const at = message.indexOf(pending.url);
-const before = at >= 0 ? message.slice(0, at) : message;
-const after = at >= 0 ? message.slice(at + pending.url.length) : "";
+const urls = [pending.url, ...(pending.forms ?? []).map((form) => form.url)];
+
+/** The message cut at each URL it carries: `[text, url | null]` pieces. */
+const pieces: [string, string | null][] = [];
+let rest = message;
+for (;;) {
+  const next = urls
+    .map((url) => ({ url, at: rest.indexOf(url) }))
+    .filter((hit) => hit.at >= 0)
+    .sort((a, b) => a.at - b.at || b.url.length - a.url.length)[0];
+  if (!next) break;
+  pieces.push([rest.slice(0, next.at), next.url]);
+  rest = rest.slice(next.at + next.url.length);
+}
+pieces.push([rest, null]);
+const linked = message.includes(pending.url);
 ---
 
 <div class="usa-alert usa-alert--warning pending-law" role="status">
   <div class="usa-alert__body">
     <h2 class="usa-alert__heading">Enacted; text not yet published</h2>
     <p class="usa-alert__text">
-      {before}{at >= 0 && <a href={pending.url}>{pending.url}</a>}{after}
+      {pieces.map(([text, url]) => (
+        <>
+          {text}
+          {url && <a href={url}>{url}</a>}
+        </>
+      ))}
     </p>
-    {at < 0 && (
+    {!linked && (
       <p class="usa-alert__text">
         <a href={pending.url}>{pending.bill} on Congress.gov</a>
       </p>

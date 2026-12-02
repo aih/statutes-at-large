@@ -465,7 +465,7 @@ class PlawLawReport:
     package: str
     identifier: str
     action: str
-    """`new` | `replaced_statute` | `replaced_plaw`."""
+    """`new` | `replaced_statute` | `replaced_bill` | `replaced_plaw`."""
     citation: str | None
     units: int
     sections: int
@@ -490,6 +490,8 @@ class PlawLoadReport:
     laws_loaded: int = 0
     laws_new: int = 0
     laws_replaced_statute: int = 0
+    laws_replaced_bill: int = 0
+    """Laws served from the enrolled bill until this load (ADR-0043)."""
     laws_replaced_plaw: int = 0
     laws_failed: int = 0
     units: int = 0
@@ -530,7 +532,7 @@ def load_plaw(
     action = "new"
     comparison = None
     if outcome.action == "replaced":
-        action = "replaced_statute" if outcome.replaced_from == "STATUTE" else "replaced_plaw"
+        action = {"STATUTE": "replaced_statute", "BILLS": "replaced_bill"}.get(outcome.replaced_from or "", "replaced_plaw")
     elif outcome.action == "kept":  # cannot happen: PLAW outranks every other source
         raise RuntimeError(f"{record.identifier}: a {outcome.replaced_from} copy outranks the PLAW file")
     rules_xml = outcome.replaced_xml if outcome.replaced_from == "STATUTE" else volume_xml
@@ -682,6 +684,9 @@ def load_congress(
         elif law.action == "replaced_statute":
             report.laws_replaced_statute += 1
             new_packages.append(law.package)
+        elif law.action == "replaced_bill":
+            report.laws_replaced_bill += 1
+            new_packages.append(law.package)
         else:
             report.laws_replaced_plaw += 1
         report.units += law.units
@@ -813,7 +818,8 @@ def _congresses(values: list[str]) -> list[int]:
 def _print_load(report: PlawLoadReport) -> None:
     print(
         f"PLAW {report.congress}: {report.laws_loaded} laws ({report.laws_new} new, "
-        f"{report.laws_replaced_statute} replaced volume-derived, {report.laws_replaced_plaw} re-loaded), "
+        f"{report.laws_replaced_statute} replaced volume-derived, {report.laws_replaced_bill} replaced the enrolled bill, "
+        f"{report.laws_replaced_plaw} re-loaded), "
         f"{report.units} units, {report.sections} sections, {report.stat_pages} pages, "
         f"{sum(report.identifiers_assigned.values())} identifiers assigned by rule in "
         f"{len(report.laws_with_assigned_identifiers)} laws, {report.laws_failed} failed, {report.seconds}s"

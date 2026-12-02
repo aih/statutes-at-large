@@ -10,6 +10,7 @@
 import ErrorPage from "../../components/ErrorPage.astro";
 import Note from "../../components/Note.astro";
 import Pager from "../../components/Pager.astro";
+import TextForms from "../../components/TextForms.astro";
 import Base from "../../layouts/Base.astro";
 import { ApiError, fetchCongressDetail } from "../../lib/api";
 import { REVALIDATE } from "../../lib/cache";
@@ -222,13 +223,20 @@ const pills = summary
               Enacted, text not yet published ({detail.pending_laws.length})
             </h2>
             <p class="usa-alert__text">
-              Congress.gov lists these laws of the {summary.ordinal} Congress as enacted, but GPO hasn't published their text yet.
+              Congress.gov lists these laws of the {summary.ordinal} Congress as enacted, but GovInfo has published
+              neither the public law nor the enrolled bill in USLM, the form this site reads.
             </p>
             <ul class="pending-list">
               {detail.pending_laws.map((p) => (
                 <li>
                   <strong>{pendingLabel(p.identifier)}</strong> ({p.bill}){p.title && `: ${p.title}`}.{" "}
                   <a class="usa-link usa-link--external" href={p.url}>Congress.gov</a>
+                  {(p.forms ?? []).length > 0 && (
+                    <>
+                      {"; GovInfo: "}
+                      <TextForms forms={p.forms ?? []} />
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

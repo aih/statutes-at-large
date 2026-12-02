@@ -31,6 +31,7 @@ from storage import (
     LawSources,
     LawSummary,
     PageRef,
+    PendingLaw,
     Provision,
     SourceCheckInfo,
     StatPageDocument,
@@ -50,7 +51,7 @@ class ErrorOut(BaseModel):
 class LawSourceOut(BaseModel):
     """The GovInfo package the stored copy of the law came from."""
 
-    collection: str = Field(description="`STATUTE` | `PLAW`.", examples=["STATUTE", "PLAW"])
+    collection: str = Field(description="`STATUTE` | `PLAW` | `BILLS` (the enrolled bill, ADR-0043).", examples=["STATUTE", "PLAW"])
     package: str = Field(examples=["STATUTE-64", "PLAW-118publ22"])
     granule: str | None = Field(default=None, description="Null for a PLAW package.", examples=["STATUTE-64-Pg563"])
 
@@ -354,7 +355,7 @@ class PlawSourceOut(BaseModel):
 class LawSourcesOut(BaseModel):
     """Which collections hold the law and which one it is served from."""
 
-    served_from: str = Field(description="`STATUTE` | `PLAW`.", examples=["PLAW"])
+    served_from: str = Field(description="`STATUTE` | `PLAW` | `BILLS` (the enrolled bill, ADR-0043).", examples=["PLAW"])
     package: str = Field(description="The package the served copy came from.", examples=["PLAW-118publ22"])
     identifiers: str = Field(description="The served copy's `provenance.identifiers` value.", examples=["gpo-uslm"])
     volume: VolumeSourceOut
@@ -625,7 +626,9 @@ class LatestLawOut(BaseModel):
     enacted: datetime.date | None
     citation: str | None = Field(description="`139 Stat. 1234`; null when the source prints none yet.")
     title: str | None = Field(description="The first short title, else the official title.")
-    source_collection: str = Field(description="`STATUTE` | `PLAW`.")
+    source_collection: str = Field(
+        description="`STATUTE` | `PLAW` | `BILLS`: `BILLS` is the enrolled bill, served until GPO publishes the law (ADR-0043)."
+    )
 
     @classmethod
     def of(cls, law: LatestLaw) -> LatestLawOut:
@@ -643,6 +646,10 @@ class LatestLawsOut(BaseModel):
     public: LatestLawOut | None = Field(description="The public law with the highest (congress, number).")
     private: LatestLawOut | None = Field(description="The private law with the highest (congress, number).")
     volume: int | None = Field(description="The highest Statutes at Large volume loaded from a `STATUTE` file.")
+    pending: list[PendingLawOut] = Field(
+        default_factory=list,
+        description="Public laws numbered after `public` that Congress.gov lists as enacted and that are not loaded, in order (ADR-0043).",
+    )
 
 
 class CitationsStatusOut(BaseModel):
@@ -864,8 +871,17 @@ class CitedByOut(BaseModel):
 # ---------------------------------------------------------------------- cite
 
 
+class TextFormOut(BaseModel):
+    """A form GovInfo has the law in that this site does not read (ADR-0043)."""
+
+    label: str = Field(examples=["public law PDF", "enrolled bill PDF", "enrolled bill text (HTML)"])
+    url: str = Field(examples=["https://www.govinfo.gov/content/pkg/PLAW-119publ143/pdf/PLAW-119publ143.pdf"])
+
+
 class PendingLawOut(BaseModel):
-    """A public law that has been enacted and whose text is not loaded yet (ADR-0031)."""
+    """A public law that has been enacted and whose text is not loaded: GovInfo
+    has no USLM of it, neither the public law nor the enrolled bill (ADR-0031,
+    ADR-0043)."""
 
     identifier: str = Field(examples=["/us/pl/119/120"])
     bill: str = Field(description="The bill that became the law, as Congress.gov prints it.", examples=["H.R. 1234"])
@@ -873,6 +889,22 @@ class PendingLawOut(BaseModel):
     action_date: datetime.date | None = Field(description="The bill's latest action date on Congress.gov.")
     url: str = Field(description="The bill's page on Congress.gov.")
     checked_at: datetime.datetime = Field(description="When Congress.gov was last asked.")
+    forms: list[TextFormOut] = Field(
+        default_factory=list,
+        description="The forms GovInfo had the law in on the last check (a PDF, the enrolled bill's text); empty for none.",
+    )
+
+    @classmethod
+    def of(cls, law: PendingLaw) -> PendingLawOut:
+        return cls(
+            identifier=law.identifier,
+            bill=law.bill_label,
+            title=law.title,
+            action_date=law.action_date,
+            url=law.congress_gov_url,
+            checked_at=law.checked_at,
+            forms=[TextFormOut(label=form.label, url=form.url) for form in law.forms],
+        )
 
 
 class CiteOut(BaseModel):

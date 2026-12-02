@@ -364,12 +364,12 @@ def test_the_command_line(blank, tmp_path, monkeypatch, capsys):
         code = main(["plaw", "poll", "--from-dir", str(PLAW_FIXTURES), "--congress", "118", "--report", str(tmp_path), "--json", "--dir", str(tmp_path)])
     out = capsys.readouterr().out
     assert code == 0
-    assert out.startswith("PLAW 118: 274 listed, 274 due, 274 fetched via files, 3 loaded (1 new, 2 replaced volume-derived, 0 re-loaded), 271 failed")
+    assert out.startswith("PLAW 118: 274 listed, 274 due, 274 fetched via files, 3 loaded (1 new, 2 replaced volume-derived, 0 replaced the enrolled bill, 0 re-loaded), 271 failed")
     assert (tmp_path / "plaw-poll.json").exists()
     assert json.loads(out[out.index("{"):])["congresses"][0]["congress"] == 118
     with mock:
         code = main(["plaw", "poll", "--from-dir", str(PLAW_FIXTURES), "--congress", "118", "--limit", "1", "--force", "--since", "2020-01-01", "--dir", str(tmp_path)])
-    assert code == 0 and "1 fetched via files, 1 loaded (0 new, 0 replaced volume-derived, 1 re-loaded)" in capsys.readouterr().out
+    assert code == 0 and "1 fetched via files, 1 loaded (0 new, 0 replaced volume-derived, 0 replaced the enrolled bill, 1 re-loaded)" in capsys.readouterr().out
 
 
 # ------------------------------------------------------------- the untouched

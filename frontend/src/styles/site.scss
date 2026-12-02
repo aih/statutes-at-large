@@ -481,6 +481,10 @@ code,
   margin: 0;
 }
 
+.facts ul.pending li + li {
+  margin-top: 0.35rem;
+}
+
 .group {
   font-size: 0.75rem;
   text-transform: uppercase;

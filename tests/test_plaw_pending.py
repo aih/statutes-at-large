@@ -79,11 +79,52 @@ def test_cite_says_a_pending_law_is_enacted_and_links_congress_gov(client, pendi
     assert body["pending"]["identifier"] == "/us/pl/119/120"
     assert body["pending"]["bill"] == "H.R. 9001"
     assert body["pending"]["url"] == "https://www.congress.gov/bill/119th-congress/house-bill/9001"
+    assert body["pending"]["forms"] == []
     assert body["message"] == (
-        "Public Law 119-120 has been enacted, but its text isn't on this site yet. It will be added once GPO "
-        "publishes the enrolled text. Congress.gov has the law as H.R. 9001 at "
+        "Public Law 119-120 has been enacted, but its text isn't on this site yet: GovInfo has published neither "
+        "the public law nor the enrolled bill in USLM, the form this site reads. It will be added when GovInfo "
+        "publishes either. Congress.gov has the law as H.R. 9001 at "
         "https://www.congress.gov/bill/119th-congress/house-bill/9001."
     )
+
+
+def test_cite_names_the_forms_govinfo_has(db, client):
+    """ADR-0043: no USLM, but a PDF and the enrolled bill's text."""
+    listed = parse_listing(json.loads(LISTING.read_text()), 119)
+    pdf = "https://www.govinfo.gov/content/pkg/PLAW-119publ120/pdf/PLAW-119publ120.pdf"
+    html = "https://www.govinfo.gov/content/pkg/BILLS-119hr9001enr/html/BILLS-119hr9001enr.htm"
+    forms = {"/us/pl/119/120": [{"label": "public law PDF", "url": pdf}, {"label": "enrolled bill text (HTML)", "url": html}]}
+    report = record_pending(db, 119, listed, now=NOW, forms=forms)
+    db.commit()
+    try:
+        assert report.with_forms == ["/us/pl/119/120"]
+        body = client.get(CITE, params={"q": "119-120"}).json()
+        assert [f["label"] for f in body["pending"]["forms"]] == ["public law PDF", "enrolled bill text (HTML)"]
+        assert body["message"] == (
+            "Public Law 119-120 has been enacted, but its text isn't on this site yet: GovInfo has published neither "
+            "the public law nor the enrolled bill in USLM, the form this site reads. GovInfo has the public law PDF "
+            f"at {pdf} and the enrolled bill text (HTML) at {html}. It will be added when GovInfo publishes either. "
+            "Congress.gov has the law as H.R. 9001 at https://www.congress.gov/bill/119th-congress/house-bill/9001."
+        )
+    finally:
+        db.execute(delete(PendingLaw))
+        db.commit()
+
+
+def test_status_lists_the_pending_laws_after_the_latest(client, pending):
+    """The fixtures' newest public law is 119-1; 119-119 and 119-120 are
+    listed and not loaded."""
+    latest = client.get("/api/v1/status").json()["latest"]
+    assert latest["public"]["identifier"] == "/us/pl/119/1"
+    assert [p["identifier"] for p in latest["pending"]] == ["/us/pl/119/119", "/us/pl/119/120"]
+    assert latest["pending"][0]["bill"] == "S.J.Res. 77"
+
+
+def test_status_lists_no_pending_law_before_the_latest(client, db):
+    listed = [law for law in parse_listing(json.loads(LISTING.read_text()), 119) if law.number == 1]
+    record_pending(db, 119, listed, now=NOW)
+    db.commit()
+    assert client.get("/api/v1/status").json()["latest"]["pending"] == []
 
 
 def test_cite_says_nothing_more_for_a_law_congress_gov_does_not_list(client, pending):
@@ -128,7 +169,7 @@ def test_cmd_pending_with_fake_client(monkeypatch, tmp_path, session_factory):
 
     monkeypatch.setattr("ingest.govinfo.GovInfoClient", lambda **kwargs: FakeClient())
     monkeypatch.setattr("db.base.SessionLocal", session_factory)
-    args = Namespace(congress=[119], from_file=None, report=str(tmp_path))
+    args = Namespace(congress=[119], from_file=None, report=str(tmp_path), no_govinfo=True)
     ret = cmd_pending(args)
     assert ret == 0
 
