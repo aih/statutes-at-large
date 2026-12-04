@@ -29,7 +29,7 @@ jobs:
       - run: uv sync --frozen
       - name: Audit
         env:
-          VOLUMES: ${{ github.event.inputs.volumes || '65-137' }}
+          VOLUMES: ${{ github.event.inputs.volumes || '105' }}
         run: |
           mkdir -p audit
           first=${VOLUMES%-*}; last=${VOLUMES#*-}
@@ -45,7 +45,7 @@ jobs:
         run: |
           uv run python -m ingest fetch-statute 105 >/dev/null 2>&1
           f=data/statute/xmls/STATUTE-105.xml
-          python3 - "$f" <<'PY'
+          uv run python - "$f" <<'PY'
           import re, sys
           from lxml import etree
           N = "{http://schemas.gpo.gov/xml/uslm}"
