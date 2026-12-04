@@ -1490,3 +1490,35 @@ bill's source sentence, `/app/us/pl/119/149` is the 404 with the warning;
 axe found only `landmark-unique` on the site header's search form, which this change does not touch. Not
 run against GovInfo's live files or on the box: the box picks this up on the
 next daily `--current` run after the deploy, which also runs the migration.
+
+## 2026-12-04 — the 1991 Civil Rights Act's long title, and OCR errors (ADR-0044)
+
+Asked: find why the site shows the Civil Rights Act of 1991 with the wrong
+long title, correct it, and write instructions for a review of long titles and
+OCR errors across the volumes.
+
+Found: GPO's `STATUTE-105` USLM gives Public Laws 102-166 and 102-167 each
+other's long titles, in `officialTitle` and `dc:title` alike; the page images
+(`STATUTE-105-Pg1071.pdf`, `Pg1101.pdf`) print them the other way round. The
+loader copied the file. "Wards Cove Packing Co. v. Atono" in section 2 of the
+same law is in GPO's vendor USLM; GovInfo's PDF text layer reads "Atonio".
+
+Done:
+
+- `ingest/corrections/long_titles.json` and `ingest/corrections/__init__.py`:
+  corrected long titles per law and package, applied by `_parse_law` while the
+  source still says `source_says`, with `provenance.text`
+  `gpo-uslm+corrected-title`, a load warning, and a sentence in the note.
+  A stale entry is reported, not applied.
+- `scripts/audit_long_titles.py` and `.github/workflows/audit-long-titles.yml`:
+  each law's title against `dc:title`, its neighbours and its bill references.
+- `docs/review/long-titles-and-ocr.md`: the review procedure for titles
+  (against the page images) and OCR (four detection methods, a plan for a
+  served correction layer).
+
+Verified: `uv run pytest` 782 passed, 5 of them in `tests/test_corrections.py`.
+The audit workflow over volumes 65 to 137 (run 47265922844): 1,275
+`bill-congress`, three `several-long-titles` (omnibus appropriations Acts,
+correct), one `no-long-title` (106-292), volume 92 unparseable (line 377), and
+nothing on 102-166 or 102-167. Not done here: loading volume 105 again, which
+the correction needs before it reaches the site.

@@ -162,7 +162,11 @@ class AlternativeOut(BaseModel):
 
 
 class ProvenanceOut(BaseModel):
-    text: str = Field(description="`gpo-uslm`: the text is GovInfo's USLM, from the volume file or the PLAW file.")
+    text: str = Field(
+        description="`gpo-uslm`: the text is GovInfo's USLM, from the volume file or the PLAW file. "
+        "`gpo-uslm+corrected-title`: the same, with the law's long title replaced by the one printed on its "
+        "Statutes at Large page, where GPO's file carries another law's title (`ingest/corrections/long_titles.json`, ADR-0044)."
+    )
     identifiers: str = Field(
         description="Where the identifiers in the XML came from. `rules-1.0`: assigned by the volume loader "
         "(`ingest/identifiers.py`). `gpo-uslm`: read from a PLAW file. `gpo-uslm+rules-1.0`: a PLAW file with "

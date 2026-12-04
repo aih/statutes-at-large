@@ -40,32 +40,6 @@ jobs:
             rm -f "$f"
           done
           grep -c "^  /us" audit/report.txt || true
-      - name: The 1991 Act's source text
-        if: ${{ contains(github.event.inputs.volumes || '65-137', '105') || github.event_name == 'push' }}
-        run: |
-          uv run python -m ingest fetch-statute 105 >/dev/null 2>&1
-          f=data/statute/xmls/STATUTE-105.xml
-          uv run python - "$f" <<'PY'
-          import re, sys
-          from lxml import etree
-          N = "{http://schemas.gpo.gov/xml/uslm}"
-          DC = "{http://purl.org/dc/elements/1.1/}"
-          for _, el in etree.iterparse(sys.argv[1], events=("end",), tag=f"{N}pLaw"):
-              meta = el.find(f"{N}meta")
-              num = meta.findtext(f"{N}docNumber") if meta is not None else None
-              if num in ("165", "166", "167", "168"):
-                  print("=== docNumber", num, "dc:title:", meta.findtext(f"{DC}title"))
-                  for lt in el.iter(f"{N}longTitle"):
-                      print(etree.tostring(lt, encoding="unicode")[:1500])
-                  pre = el.find(f"{N}preface")
-                  if pre is not None:
-                      print("preface:", etree.tostring(pre, encoding="unicode")[:1500])
-                  text = etree.tostring(el, encoding="unicode", method="text")
-                  for m in re.finditer(r"Wards Cove[^.]{0,60}", text):
-                      print("  ", m.group(0))
-              el.clear()
-          PY
-          curl -sSL -A "statutes-linkedlegislation audit" -o p1071.pdf https://www.govinfo.gov/content/pkg/STATUTE-105/pdf/STATUTE-105-Pg1071.pdf && pdftotext p1071.pdf - | grep -n "Wards\|Atoni\|Atono\|To amend\|To extend" | head || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
