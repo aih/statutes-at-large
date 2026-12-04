@@ -19,7 +19,13 @@ A law is flagged when
 - `dc-title-differs`: `dc:title` and the stored title share less than 80% of
   their characters (`difflib` ratio on lower-cased, whitespace-squashed text);
 - `neighbour-title`: the stored title equals, or is closer to, the next or the
-  previous law's `dc:title` than its own.
+  previous law's `dc:title` than its own;
+- `bill-congress`: a bill reference in the long title's marginal note
+  (`/us/bill/{congress}/…`) names a Congress other than the law's.
+
+None of these catches a title GPO swapped together with its `dc:title`, as in
+volume 105 (Public Laws 102-166 and 102-167): that needs the page image, which
+`docs/review/long-titles-and-ocr.md` describes.
 
 Output: one line per flagged law, and with `--json` every law's record.
 No database, no network.
@@ -81,6 +87,9 @@ def inspect(law: LawRecord) -> dict:
         "stored": law.official_title,
         "dc_title": dc_title,
         "official_titles": titles,
+        "congress": law.congress,
+        "bill_refs": sorted({r.get("href", "") for lt in root.iter(f"{N}longTitle") for r in lt.iter(f"{N}ref")
+                             if r.get("href", "").startswith("/us/bill/")}),
     }
 
 
@@ -100,6 +109,11 @@ def flags(rec: dict, prev: dict | None, nxt: dict | None) -> list[str]:
             if r > 0.9 and r > own:
                 out.append("neighbour-title")
                 break
+    for href in rec.get("bill_refs", []):
+        parts = href.split("/")
+        if len(parts) > 3 and parts[3].isdigit() and rec.get("congress") and int(parts[3]) != rec["congress"]:
+            out.append("bill-congress")
+            break
     return out
 
 
@@ -125,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {r['identifier']} ({r['citation']}): {', '.join(r['flags'])}")
             print(f"    stored:   {r['stored']}")
             print(f"    dc:title: {r['dc_title']}")
+            if "bill-congress" in r["flags"]:
+                print(f"    bill refs: {' '.join(r['bill_refs'])} (the law's Congress: {r['congress']})")
             for t in r["official_titles"][:3]:
                 print(f"    officialTitle [{t['path']}]: {t['text'][:160]}")
     if args.json:

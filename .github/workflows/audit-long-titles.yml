@@ -29,7 +29,7 @@ jobs:
       - run: uv sync --frozen
       - name: Audit
         env:
-          VOLUMES: ${{ github.event.inputs.volumes || '105' }}
+          VOLUMES: ${{ github.event.inputs.volumes || '65-137' }}
         run: |
           mkdir -p audit
           first=${VOLUMES%-*}; last=${VOLUMES#*-}
