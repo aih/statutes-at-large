@@ -1,0 +1,73 @@
+# The long-title audit (scripts/audit_long_titles.py, docs/review/long-titles-and-ocr.md)
+# over the Hub's volume files, on demand. Each volume is fetched, audited and
+# deleted, so the runner holds one at a time. The report is the job log and
+# the artifact long-title-audit.
+name: Audit long titles
+
+on:
+  workflow_dispatch:
+    inputs:
+      volumes:
+        description: "volumes, e.g. 105 or 65-116"
+        default: "65-137"
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/audit_long_titles.py", ".github/workflows/audit-long-titles.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Audit
+        env:
+          VOLUMES: ${{ github.event.inputs.volumes || '65-137' }}
+        run: |
+          mkdir -p audit
+          first=${VOLUMES%-*}; last=${VOLUMES#*-}
+          for v in $(seq "$first" "$last"); do
+            uv run python -m ingest fetch-statute "$v" >/dev/null 2>&1 || { echo "volume $v: fetch failed"; continue; }
+            f=$(ls data/statute/xmls/STATUTE-"$v".xml 2>/dev/null) || continue
+            uv run python scripts/audit_long_titles.py "$f" --json "audit/STATUTE-$v.json" | tee -a audit/report.txt
+            rm -f "$f"
+          done
+          grep -c "^  /us" audit/report.txt || true
+      - name: The 1991 Act's source text
+        if: ${{ contains(github.event.inputs.volumes || '65-137', '105') || github.event_name == 'push' }}
+        run: |
+          uv run python -m ingest fetch-statute 105 >/dev/null 2>&1
+          f=data/statute/xmls/STATUTE-105.xml
+          python3 - "$f" <<'PY'
+          import re, sys
+          from lxml import etree
+          N = "{http://schemas.gpo.gov/xml/uslm}"
+          DC = "{http://purl.org/dc/elements/1.1/}"
+          for _, el in etree.iterparse(sys.argv[1], events=("end",), tag=f"{N}pLaw"):
+              meta = el.find(f"{N}meta")
+              num = meta.findtext(f"{N}docNumber") if meta is not None else None
+              if num in ("165", "166", "167", "168"):
+                  print("=== docNumber", num, "dc:title:", meta.findtext(f"{DC}title"))
+                  for lt in el.iter(f"{N}longTitle"):
+                      print(etree.tostring(lt, encoding="unicode")[:1500])
+                  pre = el.find(f"{N}preface")
+                  if pre is not None:
+                      print("preface:", etree.tostring(pre, encoding="unicode")[:1500])
+                  text = etree.tostring(el, encoding="unicode", method="text")
+                  for m in re.finditer(r"Wards Cove[^.]{0,60}", text):
+                      print("  ", m.group(0))
+              el.clear()
+          PY
+          curl -sSL -A "statutes-linkedlegislation audit" -o p1071.pdf https://www.govinfo.gov/content/pkg/STATUTE-105/pdf/STATUTE-105-Pg1071.pdf && pdftotext p1071.pdf - | grep -n "Wards\|Atoni\|Atono\|To amend\|To extend" | head || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-title-audit
+          path: audit/
