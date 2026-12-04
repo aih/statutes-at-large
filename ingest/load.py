@@ -22,7 +22,6 @@ from db.models import Comp, Law, LawAlias, SourceCheck, StatPage, Unit
 from ingest.hub import sha256_of
 from ingest.statute import (
     IDENTIFIER_RULES_VERSION,
-    TEXT_PROVENANCE,
     LawRecord,
     VolumeParse,
     iter_volume,
@@ -319,7 +318,7 @@ def _write_law(session: Session, law: LawRecord, now: datetime.datetime) -> Writ
         source_package=law.source_package,
         source_granule=None,
         seq_in_volume=law.seq_in_volume,
-        provenance_text=TEXT_PROVENANCE,
+        provenance_text=law.provenance_text,
         provenance_identifiers=law.provenance_identifiers,
         xml=law.xml,
         content_hash=law.content_hash,

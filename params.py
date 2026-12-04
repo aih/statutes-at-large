@@ -139,6 +139,10 @@ BILL_IDENTIFIER_CLAUSES = {
 }
 
 
+CORRECTED_TITLE_PROVENANCE = "gpo-uslm+corrected-title"
+"""`provenance.text` of a law whose long title comes from `ingest/corrections` (ADR-0044)."""
+
+
 def source_sentence(law) -> str:
     """Where the text came from: the GovInfo package, who converted it to
     USLM, and who wrote the identifiers (`provenance_identifiers`). A law
@@ -157,7 +161,13 @@ def source_sentence(law) -> str:
         made = "converted to USLM by GPO from its typesetting (locator) files"
     identifiers = IDENTIFIER_CLAUSES.get(law.provenance_identifiers)
     tail = f"; {identifiers}" if identifiers else ""
-    return f"The text is from GovInfo package {law.source_package}, {made}{tail}."
+    sentence = f"The text is from GovInfo package {law.source_package}, {made}{tail}."
+    if getattr(law, "provenance_text", None) == CORRECTED_TITLE_PROVENANCE:
+        sentence += (
+            " The long title is the one printed on the Statutes at Large page; "
+            "GPO's file carries a different title for this law."
+        )
+    return sentence
 
 
 INDEXES = "the US Code's source credits, the classification tables, and the Statute Compilations"
