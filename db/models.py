@@ -14,6 +14,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -524,6 +525,46 @@ class PendingLaw(Base):
     """`[{"label": …, "url": …}]`: the forms GovInfo has the law in that this
     site does not read (the public law's PDF, the enrolled bill's PDF and
     text), as found on the last run; empty when GovInfo has none."""
+
+
+# -------------------------------------------------------- title origins
+
+
+class LawTitleOrigin(Base):
+    """Whether a law's long title is the one its bill was introduced with,
+    over a text that replaced the bill's own (ADR-0045). Written by
+    `ingest title-origins`; keyed by the law's identifier so a load that
+    replaces the law keeps the row."""
+
+    __tablename__ = "law_title_origins"
+
+    law_identifier: Mapped[str] = mapped_column(Text, primary_key=True)
+    """`/us/pl/119/155`."""
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    """`original_bill` (the note is shown), `same_title`, `title_changed`,
+    `no_version` (GovInfo has no early version of the bill), `no_bill` (the
+    law names no bill)."""
+    bill: Mapped[str | None] = mapped_column(Text)
+    """`/us/bill/119/hr/2347`."""
+    package: Mapped[str | None] = mapped_column(Text)
+    """The bill version read: `BILLS-119hr2347ih`."""
+    version: Mapped[str | None] = mapped_column(Text)
+    """GPO's version code: `ih`, `is`, `rh`, `rs`, `pcs`, `pch`."""
+    introduced_title: Mapped[str | None] = mapped_column(Text)
+    enacted_title: Mapped[str | None] = mapped_column(Text)
+    """The law's `official_title` when the row was written."""
+    introduced_words: Mapped[int | None] = mapped_column(Integer)
+    enacted_words: Mapped[int | None] = mapped_column(Integer)
+    kept_share: Mapped[float | None] = mapped_column(Float)
+    """The share of the bill version's eight-word runs found in the law's text."""
+    original_share: Mapped[float | None] = mapped_column(Float)
+    """The share of the law's eight-word runs found in the bill version."""
+    located_in: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    """`[{identifier, level, num, heading}]`: the law's top-level units that
+    hold the bill version's text, when most of it is kept."""
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    """The law's `content_hash` when the row was written."""
+    checked_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 # ------------------------------------------------------- congress summaries

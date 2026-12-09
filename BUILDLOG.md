@@ -1522,3 +1522,38 @@ The audit workflow over volumes 65 to 137 (run 47265922844): 1,275
 correct), one `no-long-title` (106-292), volume 92 unparseable (line 377), and
 nothing on 102-166 or 102-167. Not done here: loading volume 105 again, which
 the correction needs before it reaches the site.
+
+## 2026-12-09 — a long title from the original bill (ADR-0045)
+
+Asked: the long title shown for Public Law 119-155 looked wrong. After the
+finding below, asked to build an analysis for it and a note on the law page,
+for this law and future ones.
+
+Found: the title is GovInfo's own. `BILLS-119hr2347enr` (XML and HTML) has
+the `official-title` "To amend the Internal Revenue Code of 1986 to exclude
+from gross income any damages, …", and H.R. 2347 as introduced
+(`BILLS-119hr2347ih`, March 25, 2025) has the same title over 447 words. The
+enacted text is divisions A and B of permitting law and, as division C, the
+introduced bill's text. The title was never amended. GovInfo has no
+`PLAW-119publ155` package yet.
+
+Done:
+
+- `ingest/title_origin.py`, `python -m ingest title-origins`: the bill, its
+  first version on GovInfo, the two titles, eight-word shingle shares, and
+  `located_in`; one row per law in `law_title_origins` (migration
+  `a9c3e5f1d204`).
+- `LawRef.title_origin`, `law.long_title_origin` on unit answers with the
+  sentence from `params.title_origin_sentence`; the reader prints it under
+  the long title (`.title-origin`).
+- `deploy/update-sources.sh` runs it after `plaw pending` in the daily and
+  weekly runs; `make title-origins`.
+- `tests/fixtures/bills/BILLS-119hr2347ih.xml`, verbatim from GovInfo.
+
+Verified: 12 laws measured in a browser against GovInfo's bill XML (the table
+in ADR-0045): the CARES Act, the PACT Act and 119-155 under 0.004, bills
+enacted much as introduced from 0.77 to 1.0, the IRA at 0.24. `uv run pytest`
+and `npx vitest run` green, `npx astro check` clean. Not run against GovInfo
+from this session (the session's network does not reach it) or on the box;
+the box runs the migration on deploy and reads 119-155 on the next daily
+`--current` run.

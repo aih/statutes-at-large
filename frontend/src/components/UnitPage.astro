@@ -142,6 +142,7 @@ const up = upLink();
           <p class="doc-meta">Also cited as: {unit.law.short_titles.slice(1).join("; ")}</p>
         )}
         {unit.law.official_title && <p class="lede">{unit.law.official_title}</p>}
+        {unit.law.long_title_origin && <p class="title-origin">{unit.law.long_title_origin.note}</p>}
 
         <dl class="facts">
           <dt>Law</dt>

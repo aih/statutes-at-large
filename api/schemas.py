@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from api.currency import Amended, Candidate
 from citeparse import ParsedCitation
+from params import title_origin_sentence
 from storage import (
     GOVINFO_PLAW_LINK,
     CitationIndexStatus,
@@ -36,6 +37,7 @@ from storage import (
     SourceCheckInfo,
     StatPageDocument,
     StatPageResult,
+    TitleOrigin,
     UnitRef,
     UnitResult,
 )
@@ -56,6 +58,48 @@ class LawSourceOut(BaseModel):
     granule: str | None = Field(default=None, description="Null for a PLAW package.", examples=["STATUTE-64-Pg563"])
 
 
+class LongTitleOriginOut(BaseModel):
+    """Set when the law's long title is the one its bill was introduced with,
+    over a text that replaced the bill's own (ADR-0045)."""
+
+    bill: str = Field(examples=["/us/bill/119/hr/2347"])
+    package: str = Field(description="The bill version compared.", examples=["BILLS-119hr2347ih"])
+    version: str = Field(description="GPO's version code: `ih`, `is`, `rh`, `rs`, `pcs`, `pch`.", examples=["ih"])
+    introduced_words: int
+    enacted_words: int
+    original_share: float = Field(
+        description="The share of the law's eight-word runs found in the bill version.", examples=[0.0038]
+    )
+    kept_share: float = Field(
+        description="The share of the bill version's eight-word runs found in the law.", examples=[0.5918]
+    )
+    located_in: list[str] = Field(
+        default_factory=list,
+        description="The law's top-level units that hold the bill version's text, when most of it is kept.",
+        examples=[["/us/pl/119/155/dC"]],
+    )
+    note: str = Field(
+        examples=[
+            "The long title is from the original bill. H.R. 2347 as introduced (BILLS-119hr2347ih) has the same "
+            "long title; its text is 0.4% of the enacted text, in division C."
+        ]
+    )
+
+    @classmethod
+    def of(cls, origin: TitleOrigin) -> LongTitleOriginOut:
+        return cls(
+            bill=origin.bill,
+            package=origin.package,
+            version=origin.version,
+            introduced_words=origin.introduced_words,
+            enacted_words=origin.enacted_words,
+            original_share=origin.original_share,
+            kept_share=origin.kept_share,
+            located_in=[u.identifier for u in origin.located_in],
+            note=title_origin_sentence(origin),
+        )
+
+
 class LawOut(BaseModel):
     identifier: str = Field(examples=["/us/pl/81/740"])
     kind: str = Field(description="`pl` | `pvtl` | `act`.")
@@ -72,6 +116,10 @@ class LawOut(BaseModel):
     )
     short_titles: list[str] = Field(default_factory=list)
     official_title: str | None = None
+    long_title_origin: LongTitleOriginOut | None = Field(
+        default=None,
+        description="Set on a unit answer when the long title is from the original bill (ADR-0045).",
+    )
     doc_type: str | None = None
     enacted: datetime.date | None
     citation: str | None = Field(default=None, examples=["64 Stat. 563"])
@@ -89,6 +137,7 @@ class LawOut(BaseModel):
             aliases=list(law.aliases),
             short_titles=list(law.short_titles),
             official_title=law.official_title,
+            long_title_origin=LongTitleOriginOut.of(law.title_origin) if getattr(law, "title_origin", None) else None,
             doc_type=law.doc_type,
             enacted=law.enacted,
             citation=law.citation,

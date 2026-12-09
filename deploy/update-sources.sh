@@ -12,7 +12,10 @@
 #
 #   1  plaw poll --report data/verification, then plaw pending, which loads
 #      the laws bulk data lacks from the PLAW package or the enrolled bill on
-#      GovInfo and records the rest as pending (ADR-0031, ADR-0043)
+#      GovInfo and records the rest as pending (ADR-0031, ADR-0043); then
+#      title-origins, which compares each law of the 113th Congress on that
+#      it has not read (or whose stored text changed) with its bill's first
+#      version on GovInfo (ADR-0045)
 #   2  comps poll --since <the day before the last COMPS check, from /api/v1/status;
 #      8 days ago when there is none>
 #   3  fetch-statute 1-137 --if-changed, then statute --volumes 1-137 --changed-only
@@ -36,7 +39,7 @@
 # without --if-changed and classifications --force; the search step is
 # unchanged, since a mapping change is what decides a rebuild, not the mode.
 #
-# --current runs plaw poll, plaw pending and classifications for the current
+# --current runs plaw poll, plaw pending, title-origins and classifications for the current
 # Congress and the one before, reindex-search --since, congress-summaries, the
 # dump when rows were written, and the status. It is the daily run between the weekly ones.
 #
@@ -193,6 +196,7 @@ case "$MODE" in
     force)
         step plaw "${INGEST[@]}" plaw poll --force --report data/verification
         step plaw-pending "${INGEST[@]}" plaw pending --report data/verification
+        step title-origins "${INGEST[@]}" title-origins --report data/verification
         step comps "${INGEST[@]}" comps poll --force --since "$SINCE"
         step fetch-statute "${INGEST[@]}" fetch-statute 1-137 --if-changed
         step statute "${INGEST[@]}" statute --volumes 1-137 --report data/verification
@@ -210,6 +214,7 @@ case "$MODE" in
             echo "congresses ${PREVIOUS} and ${CURRENT}"
             step plaw "${INGEST[@]}" plaw poll --congress "$PREVIOUS" --congress "$CURRENT" --report data/verification
             step plaw-pending "${INGEST[@]}" plaw pending --report data/verification
+            step title-origins "${INGEST[@]}" title-origins --congress "$PREVIOUS" --congress "$CURRENT" --report data/verification
             step classifications-previous "${INGEST[@]}" classifications --congress "$PREVIOUS"
             step classifications "${INGEST[@]}" classifications --congress "$CURRENT" --report data/verification
             step reindex-search "${INGEST[@]}" reindex-search --since "$SEARCH_SINCE"
@@ -218,6 +223,7 @@ case "$MODE" in
     auto)
         step plaw "${INGEST[@]}" plaw poll --report data/verification
         step plaw-pending "${INGEST[@]}" plaw pending --report data/verification
+        step title-origins "${INGEST[@]}" title-origins --report data/verification
         step comps "${INGEST[@]}" comps poll --since "$SINCE"
         step fetch-statute "${INGEST[@]}" fetch-statute 1-137 --if-changed
         step statute "${INGEST[@]}" statute --volumes 1-137 --changed-only --report data/verification
