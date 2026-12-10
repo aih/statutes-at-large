@@ -17,3 +17,10 @@ GovInfo serves the same form for the 119th Congress at
 `https://www.govinfo.gov/content/pkg/BILLS-119hr10167enr/uslm/BILLS-119hr10167enr.xml`
 (checked 2026-12-01: root `bill` in the USLM namespace, `citableAs`
 `119 HR 10167 ENR`). That file was not fetched into this repository.
+
+`BILLS-119hr2347ih.xml` is GovInfo's bill XML (bill.dtd) of H.R. 2347 of the
+119th Congress as introduced in the House on March 25, 2025, verbatim from
+`https://www.govinfo.gov/content/pkg/BILLS-119hr2347ih/xml/BILLS-119hr2347ih.xml`
+(fetched 2026-12-09, 6,577 characters). The bill was enacted as Public Law
+119-155 with a different text and the same long title; this is the version
+`title-origins` compares (ADR-0045).

@@ -13,6 +13,7 @@
     python -m ingest plaw pending                    # enacted public laws whose text is not published yet (ingest/plaw_pending.py)
     python -m ingest reindex-search [--if-changed] [--since YYYY-MM-DD] [--recreate]   # the OpenSearch index (ingest/reindex_search.py)
     python -m ingest congress-summaries [--force]    # the stored per-Congress counts (ingest/congress_summaries.py)
+    python -m ingest title-origins [--congress N] [--law ID]   # long titles from the original bill (ingest/title_origin.py)
 """
 
 from __future__ import annotations
@@ -211,6 +212,10 @@ def main(argv: list[str] | None = None) -> int:
     from ingest.congress_summaries import add_congress_summaries_command
 
     add_congress_summaries_command(sub)
+
+    from ingest.title_origin import add_title_origins_command
+
+    add_title_origins_command(sub)
 
     args = parser.parse_args(argv)
     return args.func(args)

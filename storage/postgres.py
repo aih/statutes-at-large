@@ -41,6 +41,7 @@ from db.models import (
     DataVersion,
     Law,
     LawAlias,
+    LawTitleOrigin,
     PendingLaw as PendingLawRow,
     SourceCheck,
     StatPage,
@@ -90,6 +91,7 @@ from storage.repository import (
     LatestLaw,
     PendingLaw,
     TextForm,
+    TitleOrigin,
     LawRef,
     LawSummary,
     PageRef,
@@ -557,7 +559,7 @@ class PostgresRepository:
         """`text` and `xml` are always empty for a law: the answer is its
         table of contents in every format, and `Law.xml` (a deferred column)
         is not read (ADR-0019)."""
-        ref = self._law_ref(law)
+        ref = self._law_ref(law, title_origin=True)
         pages = self._session.scalars(
             select(StatPage.page).where(StatPage.law_id == law.id).order_by(StatPage.starts_here.desc(), StatPage.id)
         ).all()
@@ -608,7 +610,7 @@ class PostgresRepository:
             requested_identifier=requested,
             served_identifier=unit.identifier,
             resolution=resolution,
-            law=self._law_ref(law),
+            law=self._law_ref(law, title_origin=True),
             level=unit.level,
             num=unit.num,
             heading=unit.heading,
@@ -625,8 +627,9 @@ class PostgresRepository:
             occurrences=self._occurrences(law, unit.identifier),
         )
 
-    def _law_ref(self, law: Law, aliases: Sequence[str] | None = None) -> LawRef:
-        """`aliases`, when the caller has read them, in the order this reads them."""
+    def _law_ref(self, law: Law, aliases: Sequence[str] | None = None, *, title_origin: bool = False) -> LawRef:
+        """`aliases`, when the caller has read them, in the order this reads them.
+        `title_origin` reads the law's `law_title_origins` row (ADR-0045)."""
         if aliases is None:
             aliases = self._session.scalars(
                 select(LawAlias.identifier).where(LawAlias.law_id == law.id).order_by(LawAlias.is_primary.desc(), LawAlias.identifier)
@@ -652,6 +655,33 @@ class PostgresRepository:
             provenance_identifiers=law.provenance_identifiers,
             content_hash=law.content_hash,
             aliases=tuple(aliases),
+            title_origin=self._title_origin(law) if title_origin else None,
+        )
+
+    def _title_origin(self, law: Law) -> TitleOrigin | None:
+        """The law's `original_bill` finding, while the stored law is the one
+        it was made for (same `content_hash`) and its long title is unchanged."""
+        row = self._session.get(LawTitleOrigin, law.identifier)
+        if (
+            row is None
+            or row.status != "original_bill"
+            or row.content_hash != law.content_hash
+            or row.enacted_title != law.official_title
+            or row.package is None
+        ):
+            return None
+        return TitleOrigin(
+            bill=row.bill or "",
+            package=row.package,
+            version=row.version or "",
+            introduced_words=row.introduced_words or 0,
+            enacted_words=row.enacted_words or 0,
+            original_share=row.original_share or 0.0,
+            kept_share=row.kept_share or 0.0,
+            located_in=tuple(
+                UnitRef(u["identifier"], u["level"], u.get("num"), u.get("heading"), u["level"] == "section")
+                for u in (row.located_in or [])
+            ),
         )
 
     @staticmethod

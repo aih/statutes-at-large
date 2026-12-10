@@ -1,4 +1,4 @@
-.PHONY: dev dev-api dev-web migrate dev-data dev-up test test-web test-e2e test-slow test-all fixtures verify fetch load-all lint fetch-uscode citations classifications fetch-plaw plaw plaw-poll plaw-pending cite load-prod update-prod update-prod-check reindex-search congress-summaries
+.PHONY: dev dev-api dev-web migrate dev-data dev-up test test-web test-e2e test-slow test-all fixtures verify fetch load-all lint fetch-uscode citations classifications fetch-plaw plaw plaw-poll plaw-pending cite load-prod update-prod update-prod-check reindex-search congress-summaries title-origins
 
 # The API on :8001 and the reader's dev server on :4321, against the compose
 # Postgres (:5434 on the host). The reader's Vite proxy sends /api/v1, /health,
@@ -65,6 +65,11 @@ plaw-poll: migrate
 # ADR-0043).
 plaw-pending: migrate
 	uv run python -m ingest plaw pending
+
+# Whether each law's long title is its bill's original title over a replaced
+# text: the 113th Congress on, laws not read yet (ADR-0045).
+title-origins: migrate
+	uv run python -m ingest title-origins
 
 # The OpenSearch index (ingest/reindex_search.py, ADR-0023). Needs
 # SEARCH_PASSWORD in .env; DISABLE_SEARCH_SYNC=1 skips it entirely.
