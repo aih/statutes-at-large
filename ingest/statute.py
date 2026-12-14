@@ -36,6 +36,7 @@ from ingest.identifiers import (
     identify_law,
     segment,
 )
+from ingest.corrections import CORRECTED_TEXT_PROVENANCE, corrected_long_title, stale_long_title
 from storage.identifiers import congress_of_date
 from uslmtext import USLM_NS, content_hash, local_name, page_label, plain_text, serialize
 
@@ -106,6 +107,9 @@ class LawRecord:
     `BILLS` (the enrolled bill, before GPO publishes the law; ADR-0043)."""
     public_private: str | None = None
     """`public` | `private`, from the law's `meta/publicPrivate`."""
+    provenance_text: str = TEXT_PROVENANCE
+    """`gpo-uslm`; `gpo-uslm+corrected-title` when the long title is corrected
+    from the page image (`ingest/corrections`, ADR-0044)."""
     provenance_identifiers: str = IDENTIFIER_RULES_VERSION
     """`rules-1.0` when this module assigned every identifier; `gpo-uslm` when
     the source carried them (`ingest/plaw.py`); `gpo-uslm+rules-1.0` when a
@@ -388,6 +392,16 @@ def _parse_law(
     if not official_title:
         title = meta.findtext(f"{DC}title")
         official_title = _LEADING_LAW.sub("", " ".join(title.split())) if title else None
+    provenance_text = TEXT_PROVENANCE
+    corrected = corrected_long_title(identity.primary, package, official_title)
+    if corrected is not None:
+        warnings.append(f"{identity.primary} long title corrected from the page image (ingest/corrections)")
+        official_title, provenance_text = corrected, CORRECTED_TEXT_PROVENANCE
+    elif stale_long_title(identity.primary, package, official_title):
+        warnings.append(
+            f"{identity.primary} has a long-title correction for {package} that no longer matches the source; "
+            "check it against the page image (ingest/corrections/long_titles.json)"
+        )
     doc_title = root.find(f".//{N}docTitle")
     doc_kind = _doc_kind(plain_text(doc_title) if doc_title is not None else None)
 
@@ -429,6 +443,7 @@ def _parse_law(
         units=units,
         page_units=page_units,
         warnings=warnings,
+        provenance_text=provenance_text,
         public_private=public_private if public_private in ("public", "private") else None,
     )
     return law, quoted, None

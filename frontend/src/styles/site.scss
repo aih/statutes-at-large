@@ -418,6 +418,16 @@ code,
   max-width: none;
 }
 
+/* The note under a long title from the original bill (ADR-0045). */
+.title-origin {
+  margin-top: -0.25rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--rule);
+  font-size: 0.9rem;
+  color: var(--muted);
+  max-width: none;
+}
+
 .doc-meta {
   color: var(--muted);
   font-size: 0.95rem;

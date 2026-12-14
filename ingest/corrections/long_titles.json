@@ -1,0 +1,19 @@
+{
+ "about": "Long titles that GPO's volume USLM gets wrong, corrected from the Statutes at Large page image. Keyed by law identifier; `package` is the source file the correction applies to, so a PLAW or later volume copy of the law is left alone. See docs/review/long-titles-and-ocr.md and ADR-0044.",
+ "corrections": {
+  "/us/pl/102/166": {
+   "package": "STATUTE-105",
+   "official_title": "To amend the Civil Rights Act of 1964 to strengthen and improve Federal civil rights laws, to provide for damages in cases of intentional employment discrimination, to clarify provisions regarding disparate impact actions, and for other purposes.",
+   "source_says": "To extend the United States Commission on Civil Rights.",
+   "evidence": "https://www.govinfo.gov/content/pkg/STATUTE-105/pdf/STATUTE-105-Pg1071.pdf",
+   "checked": "2026-12-04"
+  },
+  "/us/pl/102/167": {
+   "package": "STATUTE-105",
+   "official_title": "To extend the United States Commission on Civil Rights.",
+   "source_says": "To amend the Civil Rights Act of 1964 to strengthen and improve Federal civil rights laws, to provide for damages in cases of intentional employment discrimination, to clarify provisions regarding disparate impact actions, and for other purposes.",
+   "evidence": "https://www.govinfo.gov/content/pkg/STATUTE-105/pdf/STATUTE-105-Pg1101.pdf",
+   "checked": "2026-12-04"
+  }
+ }
+}

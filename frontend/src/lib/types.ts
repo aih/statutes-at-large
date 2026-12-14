@@ -12,6 +12,19 @@ export interface LawSource {
   granule: string | null;
 }
 
+/** Set when the long title is from the original bill (ADR-0045). */
+export interface LongTitleOrigin {
+  bill: string;
+  package: string;
+  version: string;
+  introduced_words: number;
+  enacted_words: number;
+  original_share: number;
+  kept_share: number;
+  located_in: string[];
+  note: string;
+}
+
 export interface Law {
   identifier: string;
   kind: string;
@@ -22,6 +35,7 @@ export interface Law {
   aliases: string[];
   short_titles: string[];
   official_title: string | null;
+  long_title_origin?: LongTitleOrigin | null;
   doc_type: string | null;
   enacted: string | null;
   citation: string | null;

@@ -1,0 +1,47 @@
+# The long-title audit (scripts/audit_long_titles.py, docs/review/long-titles-and-ocr.md)
+# over the Hub's volume files, on demand. Each volume is fetched, audited and
+# deleted, so the runner holds one at a time. The report is the job log and
+# the artifact long-title-audit.
+name: Audit long titles
+
+on:
+  workflow_dispatch:
+    inputs:
+      volumes:
+        description: "volumes, e.g. 105 or 65-116"
+        default: "65-137"
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/audit_long_titles.py", ".github/workflows/audit-long-titles.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Audit
+        env:
+          VOLUMES: ${{ github.event.inputs.volumes || '65-137' }}
+        run: |
+          mkdir -p audit
+          first=${VOLUMES%-*}; last=${VOLUMES#*-}
+          for v in $(seq "$first" "$last"); do
+            uv run python -m ingest fetch-statute "$v" >/dev/null 2>&1 || { echo "volume $v: fetch failed"; continue; }
+            f=$(ls data/statute/xmls/STATUTE-"$v".xml 2>/dev/null) || continue
+            uv run python scripts/audit_long_titles.py "$f" --json "audit/STATUTE-$v.json" | tee -a audit/report.txt
+            rm -f "$f"
+          done
+          grep -c "^  /us" audit/report.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-title-audit
+          path: audit/

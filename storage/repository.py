@@ -39,6 +39,28 @@ class RepositoryUnavailableError(RepositoryError):
 
 
 @dataclass(frozen=True, slots=True)
+class TitleOrigin:
+    """A law whose long title is the one its bill was introduced with, over a
+    text that replaced the bill's own (ADR-0045)."""
+
+    bill: str
+    """`/us/bill/119/hr/2347`."""
+    package: str
+    """The bill version read: `BILLS-119hr2347ih`."""
+    version: str
+    """GPO's version code: `ih`, `is`, `rh`, `rs`, `pcs`, `pch`."""
+    introduced_words: int
+    enacted_words: int
+    original_share: float
+    """The share of the law's text found in the bill version."""
+    kept_share: float
+    """The share of the bill version's text found in the law."""
+    located_in: tuple[UnitRef, ...] = ()
+    """The law's top-level units that hold the bill version's text, when most
+    of it is kept."""
+
+
+@dataclass(frozen=True, slots=True)
 class LawRef:
     """One law, as everything outside storage sees it."""
 
@@ -64,6 +86,9 @@ class LawRef:
     content_hash: str
     aliases: tuple[str, ...] = ()
     """Every identifier the law answers to, the primary one first."""
+    title_origin: TitleOrigin | None = None
+    """Set on a unit answer when the long title is from the original bill
+    (ADR-0045); None elsewhere and for every other law."""
 
     @property
     def label(self) -> str:

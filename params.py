@@ -139,6 +139,10 @@ BILL_IDENTIFIER_CLAUSES = {
 }
 
 
+CORRECTED_TITLE_PROVENANCE = "gpo-uslm+corrected-title"
+"""`provenance.text` of a law whose long title comes from `ingest/corrections` (ADR-0044)."""
+
+
 def source_sentence(law) -> str:
     """Where the text came from: the GovInfo package, who converted it to
     USLM, and who wrote the identifiers (`provenance_identifiers`). A law
@@ -157,7 +161,66 @@ def source_sentence(law) -> str:
         made = "converted to USLM by GPO from its typesetting (locator) files"
     identifiers = IDENTIFIER_CLAUSES.get(law.provenance_identifiers)
     tail = f"; {identifiers}" if identifiers else ""
-    return f"The text is from GovInfo package {law.source_package}, {made}{tail}."
+    sentence = f"The text is from GovInfo package {law.source_package}, {made}{tail}."
+    if getattr(law, "provenance_text", None) == CORRECTED_TITLE_PROVENANCE:
+        sentence += (
+            " The long title is the one printed on the Statutes at Large page; "
+            "GPO's file carries a different title for this law."
+        )
+    return sentence
+
+
+BILL_LABELS = {
+    "hr": "H.R.",
+    "s": "S.",
+    "hjres": "H.J.Res.",
+    "sjres": "S.J.Res.",
+    "hconres": "H.Con.Res.",
+    "sconres": "S.Con.Res.",
+}
+"""GPO's bill types as the Congressional Record prints them."""
+
+BILL_VERSION_LABELS = {
+    "ih": "as introduced",
+    "is": "as introduced",
+    "rh": "as reported",
+    "rs": "as reported",
+    "pcs": "as placed on the calendar",
+    "pch": "as placed on the calendar",
+}
+
+
+def bill_label(identifier: str) -> str:
+    """`/us/bill/119/hr/2347` → `H.R. 2347`."""
+    parts = identifier.strip("/").split("/")
+    if len(parts) < 5:
+        return identifier
+    kind, number = parts[3], parts[4]
+    return f"{BILL_LABELS.get(kind, kind.upper())} {number}"
+
+
+def share_label(share: float) -> str:
+    """`0.0038` → `0.4%`; under 0.1% → `less than 0.1%`."""
+    percent = share * 100
+    if percent < 0.1:
+        return "less than 0.1%"
+    if percent < 10:
+        return f"{percent:.1f}%"
+    return f"{percent:.0f}%"
+
+
+def title_origin_sentence(origin) -> str:
+    """The note under a long title from the original bill (ADR-0045)."""
+    version = BILL_VERSION_LABELS.get(origin.version, "as first printed")
+    where = ""
+    if origin.located_in:
+        names = [f"{u.level} {u.num}" if u.num else u.level for u in origin.located_in]
+        where = ", in " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])
+    return (
+        f"The long title is from the original bill. {bill_label(origin.bill)} {version} "
+        f"({origin.package}) has the same long title; its text is {share_label(origin.original_share)} "
+        f"of the enacted text{where}."
+    )
 
 
 INDEXES = "the US Code's source credits, the classification tables, and the Statute Compilations"
