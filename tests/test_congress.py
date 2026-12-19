@@ -135,6 +135,44 @@ def test_a_chapter_act_takes_its_congress_from_its_date_and_keeps_its_side():
     assert laws[1].warnings == ["/us/act/1890-08-15/ch784 congress taken from the approval date, not meta/congress"]
 
 
+_NO_META_CONGRESS = """<statutesAtLarge xmlns="http://schemas.gpo.gov/xml/uslm"
+ xmlns:dc="http://purl.org/dc/elements/1.1/"><pLaw>
+<meta>
+<dc:title>Public Law 101\u201361: To designate the week of July 24\u201330, 1989, as the \u201cNational Week of Recognition and Remembrance for Those Who Served in the Korean War\u201d</dc:title>
+<dc:type>Public Law</dc:type>
+<docNumber>61</docNumber>
+<citableAs>Public Law 101\u201361</citableAs>
+<citableAs>103 Stat. 160</citableAs>
+<approvedDate>1989-07-26</approvedDate>
+<publicPrivate>public</publicPrivate>
+</meta>
+<preface>
+<page identifier="/us/stat/103/160">103 STAT. 160</page>
+<dc:type>Public Law</dc:type> <docNumber>101\u201361</docNumber>
+<congress value="101">101st Congress</congress>
+</preface>
+<main>
+<longTitle>
+<docTitle>Joint Resolution</docTitle>
+<officialTitle>To designate the week of July 24\u201330, 1989, as the \u201cNational Week of Recognition and Remembrance for Those Who Served in the Korean War\u201d</officialTitle>
+<sidenote><p class="centered fontsize8"><approvedDate date="1989-07-26">July 26, 1989</approvedDate></p><p class="centered fontsize8">[<ref href="/us/bill/101/sjres/85">S J. Res. 85</ref>]</p></sidenote>
+</longTitle>
+</main>
+</pLaw></statutesAtLarge>"""
+
+
+def test_a_numbered_law_without_meta_congress_takes_its_volumes():
+    """103 Stat. 160's `meta` has no `congress`; the law is Public Law
+    101-61, not an unidentified component."""
+    from lxml import etree
+
+    from ingest.statute import N, _identity_of
+
+    plaw = etree.fromstring(_NO_META_CONGRESS.encode()).find(f"{N}pLaw")
+    identity, _meta, congress = _identity_of(plaw, 103)
+    assert (identity.kind, identity.primary, congress) == ("pl", "/us/pl/101/61", 101)
+
+
 def test_a_volume_reload_drops_the_laws_it_no_longer_yields():
     """A law stored from the volume under an identifier the file no longer
     yields (a congress since moved) is deleted on the next load."""

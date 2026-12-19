@@ -342,6 +342,10 @@ def _identity_of(plaw: etree._Element, volume: int):
         )
 
     identity = identify(congress)
+    if identity is None and congress is None:
+        # No `meta/congress` (Public Law 101-61, 103 Stat. 160): a numbered
+        # law takes the Congress `congress_in_volume` gives it.
+        identity = identify(congress_in_volume(None, enacted, volume, act=False))
     if identity is None:
         return None
     placed = congress_in_volume(congress, enacted, volume, act=identity.kind == "act")
