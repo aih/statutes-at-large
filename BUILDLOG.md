@@ -1569,3 +1569,30 @@ and `npx vitest run` green, `npx astro check` clean. Not run against GovInfo
 from this session (the session's network does not reach it) or on the box;
 the box runs the migration on deploy and reads 119-155 on the next daily
 `--current` run.
+
+## 2026-12-19 — Public Law 99-499 is missing (ADR-0036 addendum)
+
+Asked: why the site has no Public Law 99-499 (the Superfund Amendments and
+Reauthorization Act of 1986); how much a scan of every volume would take;
+an explanation of the source error to share with GovInfo.
+
+Found: `STATUTE-100.xml` gives Public Laws 99-499 and 99-500 a
+`meta/congress` of `100`. The volume's load before ADR-0036 stored them as
+`/us/pl/100/499` and `/us/pl/100/500`, and volume 102's laws of those
+numbers replaced them; the file has not changed since, so `--changed-only`
+has not reloaded it. The current loader gives them `/us/pl/99/499` and
+`/us/pl/99/500` (`iter_claims` over the Hub's file). Public Law 99-366 is
+not in the file.
+
+A scan of the 137 volume files from the Hub (2.44 GB, `meta/congress`
+against the Congress in `citableAs`) found four of 22,194 numbered laws
+that disagree; one, Public Law 101-61 (103 Stat. 160), has no
+`meta/congress` and was skipped as an unidentified law.
+
+Done: a numbered law with no `meta/congress` takes its Congress from
+`congress_in_volume` (`ingest/statute.py`); a test with 103 Stat. 160's
+`meta` and preface; ADR-0036's addendum with the table and the reload.
+
+Verified: `make test` 794 passed, 1 skipped. `iter_claims` over
+`STATUTE-103.xml` yields `/us/pl/101/61`. Not run against the box: the
+reload of volumes 100 and 103 is in ADR-0036's addendum.

@@ -89,3 +89,33 @@ identifier is built from the date, so 32 Stat. 1031 is still
 
 The daily run writes a `PLAW` check row each day; its `packages_seen` counts
 two Congresses' listings, not every Congress's.
+
+## Addendum, 2026-12-19: a missing `meta/congress`, and the laws the review could not see
+
+A scan of every `meta/congress` in the 137 volume files, against the Congress
+in the law's own `citableAs` (`Public Law 99–499`), found four of 22,194
+numbered laws that disagree:
+
+| Volume | Law | `meta/congress` | On the site before |
+|---|---|---|---|
+| 100 | Public Law 99-499, 100 Stat. 1613 | 100 | absent: `/us/pl/100/499` is volume 102's law |
+| 100 | Public Law 99-500, 100 Stat. 1783 | 100 | absent: `/us/pl/100/500` is volume 102's law |
+| 103 | Public Law 101-61, 103 Stat. 160 | none | absent: skipped as `unidentified law` |
+| 123 | Public Law 111-78, 123 Stat. 2085 | 110 | present (decision 2) |
+
+The review of 2026-10-20 read the laws the API listed, and the first three
+were not listed: the volume 100 laws had been replaced by volume 102's laws
+under the same identifiers, and 101-61 was never loaded. Decision 2 already
+gives 99-499 and 99-500 the 99th Congress; volume 100 has not been loaded
+since. A law with no `meta/congress` now takes the Congress
+`congress_in_volume` gives it (`_identity_of` in `ingest/statute.py`), so
+101-61 is `/us/pl/101/61`. On the box:
+
+```
+docker compose -f docker-compose.prod.yml exec -T api uv run python -m ingest \
+  statute --volumes 100,103 --report data/verification
+```
+
+followed by `reindex-search --since` the day of the reload and
+`congress-summaries`. The scan reads `meta/congress` and `citableAs` only, so
+chapter acts, whose `citableAs` names no Congress, are outside it.
