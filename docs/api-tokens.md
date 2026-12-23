@@ -78,6 +78,7 @@ another digest to revoke it, and recreate the API.
 | Name | Scale | Caller |
 |---|---|---|
 | `codification-bills` | 10 | the codification-bills drafting tools |
+| `uscode-layers` | 10 | the US Code site's source-layer collector (`provenance/collect.py` in uscode-redesign) |
 
 ## Store with the caller
 
