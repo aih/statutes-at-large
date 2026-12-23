@@ -6,5 +6,9 @@
   "uscode-layers": {
     "sha256": "041f2e0f85a423fa05caa38fde80afecb4e9f91fadd60e86aa0cb92736d4653e",
     "scale": 10
+  },
+  "uscode-layers-2": {
+    "sha256": "a43cd6ba49aebda6fa38eaaec3ee4f07113df628fe47cee6d16e78338600f131",
+    "scale": 10
   }
 }
