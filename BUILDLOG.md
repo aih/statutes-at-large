@@ -1613,3 +1613,18 @@ from `LAYERS_API_TOKENS` (uscode-redesign, `provenance/http.py`).
 Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked:
 the deployed site, which reads the entry at the deploy that carries this
 commit.
+
+## 2026-12-23 — a second API token for the source-layer collector
+
+Asked: nothing on this site. Ari asked the US Code project for source layers
+of Titles 16, 33, 43, 54 and 25, about 8,500 sections, built in a new
+session. The token of the entry above is held by the session that built
+Title 42 and is in no file, so the new session has none.
+
+Done: `api-tokens.json` has `uscode-layers-2` at scale 10 (ADR-0041), the
+same budgets as `uscode-layers`, which stays; `docs/api-tokens.md` lists it.
+The token is held by the session that builds the layers and is in no file of
+either repository.
+
+Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked: the deployed
+site, which reads the entry at the deploy that carries this commit.
