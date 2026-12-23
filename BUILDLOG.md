@@ -1596,3 +1596,20 @@ Done: a numbered law with no `meta/congress` takes its Congress from
 Verified: `make test` 794 passed, 1 skipped. `iter_claims` over
 `STATUTE-103.xml` yields `/us/pl/101/61`. Not run against the box: the
 reload of volumes 100 and 103 is in ADR-0036's addendum.
+
+## 2026-12-23 — an API token for the US Code site's source-layer collector
+
+Asked: nothing on this site. The US Code site's source layers for Title 42
+are built from this site's `/us/pl`, `/us/act` and `/us/stat` answers, 94 of
+every 100 requests the collector makes, and the `text` budget holds it to
+one a second: 3,871 sections left to build at about 18 requests a section.
+
+Done: `api-tokens.json` has `uscode-layers` at scale 10 (ADR-0041), which
+makes the `text` budget 1,200 a burst and 10 a second for that caller;
+`docs/api-tokens.md` lists it. The token is held by the session that builds
+the layers and is in no file of either repository. The collector sends it
+from `LAYERS_API_TOKENS` (uscode-redesign, `provenance/http.py`).
+
+Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked:
+the deployed site, which reads the entry at the deploy that carries this
+commit.
