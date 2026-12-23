@@ -1628,3 +1628,19 @@ either repository.
 
 Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked: the deployed
 site, which reads the entry at the deploy that carries this commit.
+
+## 2026-12-23 — the second collector token at scale 50
+
+Asked: Ari, of the build of source layers for Titles 16, 33, 43, 54 and 25:
+"Can I further remove throttling for internal projects like this one?", and
+"Yes" to two changes: the collector sends several requests at once, starting
+with 4, and this project's multiplier goes from 10 to 50.
+
+Done: `api-tokens.json` has `uscode-layers-2` at scale 50 (ADR-0041): `text`
+6,000 in a burst and 50 a second, where scale 10 gives 1,200 and 10.
+`docs/api-tokens.md` lists it. `uscode-layers` stays at 10. The collector's
+change is in uscode-redesign.
+
+Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked:
+the deployed site, which reads the entry at the deploy that carries this
+commit.
