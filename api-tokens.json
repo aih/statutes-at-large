@@ -10,5 +10,9 @@
   "uscode-layers-2": {
     "sha256": "a43cd6ba49aebda6fa38eaaec3ee4f07113df628fe47cee6d16e78338600f131",
     "scale": 50
+  },
+  "uscode-layers-3": {
+    "sha256": "8eb6787f44700c40a8544305adf5ca95c55132be0de175046b51b654c401d930",
+    "scale": 50
   }
 }

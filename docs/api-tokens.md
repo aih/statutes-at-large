@@ -80,6 +80,7 @@ another digest to revoke it, and recreate the API.
 | `codification-bills` | 10 | the codification-bills drafting tools |
 | `uscode-layers` | 10 | the US Code site's source-layer collector (`provenance/collect.py` in uscode-redesign) |
 | `uscode-layers-2` | 50 | the same collector, run from a second session, four requests at a time |
+| `uscode-layers-3` | 50 | the same collector, run from a third session |
 
 ## Store with the caller
 

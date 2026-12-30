@@ -1644,3 +1644,20 @@ change is in uscode-redesign.
 Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked:
 the deployed site, which reads the entry at the deploy that carries this
 commit.
+
+## 2026-12-30 — a third API token for the source-layer collector
+
+Asked: nothing on this site. Ari asked the US Code project for source layers
+of Titles 23, 46 and 49, 2,464 sections, built in a new session. The tokens
+of the two entries above are held by the sessions that made them and are in
+no file, so the new session has none. The first section it collected, 23
+U.S.C. 101, took 157 requests to this site and 2 minutes 47 seconds at one a
+second.
+
+Done: `api-tokens.json` has `uscode-layers-3` at scale 50 (ADR-0041), the
+budgets of `uscode-layers-2`, which stays; `docs/api-tokens.md` lists it.
+The token is held by the session that builds the layers and is in no file of
+either repository.
+
+Verified: `uv run pytest tests/test_api_tokens.py`: 10 passed. Not checked: the deployed
+site, which reads the entry at the deploy that carries this commit.
